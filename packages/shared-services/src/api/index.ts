@@ -48,6 +48,8 @@ export { statisticsService } from './statistics.service';
 export type { PlatformStats } from './statistics.service';
 export { auditService } from './audit.service';
 export type { AuditEvent, AuditEventFilters } from './audit.service';
+export { kernelSessionService } from './kernel-session.service';
+export type { KernelSessionState, KernelSessionStatus } from './kernel-session.service';
 export { transactionService } from './transaction.service';
 export { reviewService } from './review.service';
 export type { ReviewItem, ReviewModerationStats, PlatformFeedbackPayload } from './review.service';

@@ -85,7 +85,7 @@ export const authService = {
     if (message?.includes('timed out') || message?.includes('timeout') || message?.includes('KERNEL_TIMEOUT')) {
       return {
         ok: false,
-        error: 'Connexion au kernel trop lente. Réessayez dans quelques secondes (réseau vers kernel-core.yowyob.com).',
+        error: 'Connexion au kernel trop lente. Réessayez dans quelques secondes (réseau vers kernel-core-dev.yowyob.com).',
       };
     }
     if (res.status === 403) {

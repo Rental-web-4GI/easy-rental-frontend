@@ -25,7 +25,7 @@ services:
       KERNEL_CLIENT_ID: ${KERNEL_CLIENT_ID}
       KERNEL_API_KEY: ${KERNEL_API_KEY}
       KERNEL_TENANT_ID: ${KERNEL_TENANT_ID}
-      KERNEL_BASE_URL: ${KERNEL_BASE_URL:-https://kernel-core.yowyob.com}
+      KERNEL_BASE_URL: ${KERNEL_BASE_URL:-https://kernel-core-dev.yowyob.com/kernel-api}
     depends_on:
       postgres:
         condition: service_healthy
