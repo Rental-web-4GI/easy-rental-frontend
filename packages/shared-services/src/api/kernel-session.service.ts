@@ -3,7 +3,7 @@ import { defaultClient as client } from './api-client';
 import type { ApiResponse } from './api-client';
 
 /**
- * Session applicative Kernel (compte platform-admin), pilotée depuis la console admin.
+ * Session applicative Kernel (compte de service Rental), pilotée depuis la console admin.
  * Le backend ne renvoie jamais de jeton : seulement l'état et les dates d'expiration.
  */
 export type KernelSessionStatus =
