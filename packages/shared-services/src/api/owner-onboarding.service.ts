@@ -45,6 +45,10 @@ export type OwnerOnboardingStatus = {
   /** Champs du profil professionnel encore à compléter (ex. "NIU", "RCCM", "ADRESSE"). */
   profile_missing: string[];
   mfa_enabled: boolean;
+  /** Un code SMS déjà envoyé est encore valable (reprise après rechargement). */
+  phone_code_pending: boolean;
+  /** Un code MFA déjà envoyé est encore valable. */
+  mfa_code_pending: boolean;
   organization: OwnerOnboardingOrganization | null;
   /** Date limite (ISO 8601) pour compléter le profil professionnel. */
   profile_deadline: string | null;
@@ -134,6 +138,8 @@ const normalizeStatus = (raw: any): OwnerOnboardingStatus | null => {
     business_actor: Boolean(raw.business_actor),
     profile_missing: Array.isArray(raw.profile_missing) ? raw.profile_missing.map(String) : [],
     mfa_enabled: Boolean(raw.mfa_enabled),
+    phone_code_pending: Boolean(raw.phone_code_pending),
+    mfa_code_pending: Boolean(raw.mfa_code_pending),
     organization: normalizeOrganization(raw.organization),
     profile_deadline: raw.profile_deadline ?? null,
     portal_url: raw.portal_url ?? null,
@@ -202,9 +208,10 @@ export const ownerOnboardingService = {
   saveBusinessProfile: (payload: OwnerBusinessProfilePayload) =>
     statusResult(client.post<unknown>('/api/owner-onboarding/business-profile', payload)),
 
-  createOrganization: async (name: string) =>
+  /** `password` : à fournir seulement si le backend a répondu 428 (entrée dans l'espace Yowyob). */
+  createOrganization: async (name: string, password?: string) =>
     toResult<OwnerOrganizationResponse>(
-      await client.post<unknown>('/api/owner-onboarding/organization', { name }),
+      await client.post<unknown>('/api/owner-onboarding/organization', password ? { name, password } : { name }),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (raw: any) => {
         const result = String(raw?.result ?? '').toUpperCase();

@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   Phone, Briefcase, Building2, ShieldCheck, CheckCircle2, Loader2, ArrowRight, LogOut,
   Sparkles, Hash, MapPin, Clock, ExternalLink, RefreshCw, KeyRound, AlertTriangle,
+  Lock,
 } from 'lucide-react';
 import {
   ownerOnboardingService,
@@ -175,15 +176,19 @@ const CodeForm = ({
 type StepProps = {
   headingRef: React.Ref<HTMLHeadingElement>;
   onStatus: (status: OwnerOnboardingStatus) => void;
+  /** Un code déjà envoyé est encore valable : on reprend directement sur sa saisie. */
+  codePending?: boolean;
 };
 
-const PhoneStep = ({ headingRef, onStatus }: StepProps) => {
+const PhoneStep = ({ headingRef, onStatus, codePending }: StepProps) => {
   const [phone, setPhone] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
+  // Reprise après rechargement : code déjà envoyé, numéro inconnu côté navigateur.
+  const [resumePending, setResumePending] = useState(Boolean(codePending));
   const [sending, setSending] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState('');
-  const [info, setInfo] = useState('');
+  const [info, setInfo] = useState(codePending ? 'Un code vous a déjà été envoyé par SMS : saisissez-le ci-dessous.' : '');
   const cooldown = useResendCooldown();
   const phoneHelpId = useId();
 
@@ -234,7 +239,7 @@ const PhoneStep = ({ headingRef, onStatus }: StepProps) => {
         title="Vérifiez votre téléphone"
         intro="Yowyob exige un numéro de mobile vérifié. Nous vous envoyons un code par SMS."
       />
-      {!sentTo ? (
+      {!sentTo && !resumePending ? (
         <form className="space-y-4" noValidate onSubmit={handlePhoneSubmit}>
           <AuthInput
             label="Numéro de mobile"
@@ -272,14 +277,14 @@ const PhoneStep = ({ headingRef, onStatus }: StepProps) => {
             label="Code reçu par SMS"
             loading={confirming}
             onSubmit={confirmCode}
-            onResend={() => requestCode(sentTo)}
+            onResend={() => (sentTo ? requestCode(sentTo) : (setResumePending(false), setInfo('')))}
             resendRemaining={cooldown.remaining}
             resendLoading={sending}
             extraAction={
               <button
                 type="button"
                 className={linkBtn}
-                onClick={() => { setSentTo(null); setInfo(''); setError(''); }}
+                onClick={() => { setSentTo(null); setResumePending(false); setInfo(''); setError(''); }}
               >
                 Modifier le numéro
               </button>
@@ -405,6 +410,9 @@ const OrganizationStep = ({
   const [name, setName] = useState(defaultName);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  // 428 : le backend doit entrer dans l'espace Yowyob, ce qui exige le mot de passe du compte.
+  const [needPassword, setNeedPassword] = useState(false);
+  const [password, setPassword] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -414,13 +422,19 @@ const OrganizationStep = ({
       setError('Le nom de l’organisation est obligatoire.');
       return;
     }
+    if (needPassword && !password) {
+      setError('Saisissez votre mot de passe Yowyob pour continuer.');
+      return;
+    }
     setLoading(true);
-    const res = await ownerOnboardingService.createOrganization(trimmed);
+    const res = await ownerOnboardingService.createOrganization(trimmed, needPassword ? password : undefined);
     if (!res.ok) {
       setLoading(false);
+      if (res.status === 428) setNeedPassword(true);
       setError(res.error);
       return;
     }
+    setPassword('');
     if (res.data.result === 'PORTAL_REQUIRED') {
       setLoading(false);
       onPortalRequired(res.data.portal_url);
@@ -450,6 +464,18 @@ const OrganizationStep = ({
           value={name}
           onChange={setName}
         />
+        {needPassword && (
+          <AuthInput
+            label="Mot de passe Yowyob"
+            icon={<Lock />}
+            type="password"
+            placeholder="Votre mot de passe Yowyob"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={setPassword}
+          />
+        )}
         <ErrorBox message={error} />
         <div className="flex justify-end pt-2">
           <button type="submit" className={primaryBtn} disabled={loading || !name.trim()}>
@@ -468,8 +494,8 @@ const OrganizationStep = ({
   );
 };
 
-const MfaStep = ({ headingRef, onStatus }: StepProps) => {
-  const [codeSent, setCodeSent] = useState(false);
+const MfaStep = ({ headingRef, onStatus, codePending }: StepProps) => {
+  const [codeSent, setCodeSent] = useState(Boolean(codePending));
   const [sending, setSending] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState('');
@@ -779,7 +805,9 @@ export const OwnerOnboardingWizard = ({ initialStatus, onDone, onLogout }: Owner
             </div>
           )}
 
-          {screen === 'PHONE' && <PhoneStep headingRef={headingRef} onStatus={applyStatus} />}
+          {screen === 'PHONE' && (
+            <PhoneStep headingRef={headingRef} onStatus={applyStatus} codePending={status.phone_code_pending} />
+          )}
           {screen === 'BUSINESS_PROFILE' && (
             <BusinessProfileStep
               headingRef={headingRef}
@@ -797,7 +825,9 @@ export const OwnerOnboardingWizard = ({ initialStatus, onDone, onLogout }: Owner
               onPortalRequired={(url) => setPortalUrl(resolveYowyobPortalUrl(url ?? status.portal_url))}
             />
           )}
-          {screen === 'MFA' && <MfaStep headingRef={headingRef} onStatus={applyStatus} />}
+          {screen === 'MFA' && (
+            <MfaStep headingRef={headingRef} onStatus={applyStatus} codePending={status.mfa_code_pending} />
+          )}
           {screen === 'PENDING_APPROVAL' && (
             <PendingApprovalScreen headingRef={headingRef} status={status} onRefresh={refreshStatus} onLogout={onLogout} />
           )}
