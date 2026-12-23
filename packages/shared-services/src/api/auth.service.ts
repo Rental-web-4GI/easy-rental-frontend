@@ -116,7 +116,7 @@ export const authService = {
     return message.includes('EMAIL_NOT_VERIFIED') || lower.includes('not verified');
   },
   confirmMfa: async (mfaToken: string, code: string): Promise<LoginResult> => {
-    const res = await client.post<any>('/auth/login/mfa/confirm', { mfaToken, code });
+    const res = await client.post<any>('/auth/login/mfa/confirm', { mfa_token: mfaToken, code });
     if (res.ok && res.data?.token) {
       persistAuthToken(res.data.token);
       return { ok: true, token: res.data.token };
