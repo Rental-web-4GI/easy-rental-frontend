@@ -123,7 +123,6 @@ export const AgencyDetailsView = ({ agencyId, userData, onBack, onContactAgency 
             <InfoBlock icon={<MapPin className="text-red-500" />} label="Adresse" value={`${agency?.address}, ${agency?.city}`} subValue={`${agency?.postalCode} ${agency?.country}`} />
             <InfoBlock icon={<Clock className="text-blue-500" />} label="Horaires Travail" value={agency?.workingHours || "Non spécifié"} subValue={agency?.timezone} />
             <InfoBlock icon={<Globe className="text-indigo-500" />}  label="Région"  value={`${agency?.region || "N/A"} - ${agency?.country}`}  subValue={`Fuseau : ${agency?.timezone || "Non défini"}`} />
-            <InfoBlock  icon={<Navigation className="text-emerald-500" />}  label="Zone de service"  value={`${agency?.geofenceRadius} m`}  subValue="Rayon autorisé autour de l'agence"/>
           </div>
         </div>
 

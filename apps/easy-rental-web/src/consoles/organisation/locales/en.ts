@@ -97,7 +97,8 @@ export const en = {
     status: "Network Live",
     logout: "Logout",
     install: "Install App",
-    profile: "Profile"
+    profile: "Profile",
+    orgSettings: "Organization settings"
   },
   dashboard: {
     agencies: "Agencies",
@@ -124,7 +125,8 @@ export const en = {
     AGENCIES: "Network Agencies",
     ROLES: "Positions & Permissions",
     STAFF: "Staff Management",
-    SUBSCRIPTION: "Subscription & Billing"
+    SUBSCRIPTION: "Subscription & Billing",
+    SETTINGS: "Organization settings"
   },
   subscription: {
     licenceStatus: "License Status",
@@ -134,7 +136,7 @@ export const en = {
     availablePlans: "Available plans",
     plansSubtitle: "Optimize your network infrastructure",
     dangerZone: "Danger zone",
-    dangerDesc: "Switching to the FREE plan will disable premium features (Chat, Geofencing) and could block new agency creation.",
+    dangerDesc: "Switching to the FREE plan lowers your quotas (agencies, vehicles, drivers, users) and could block new agency creation.",
     confirmFree: "Do you really want to switch to the free plan? Some features will be limited.",
     alertFreeSuccess: "Return to FREE plan completed.",
     alertUpgradeSuccess: "Congratulations! You have upgraded to",
@@ -177,8 +179,7 @@ export const en = {
       agencies: "Agencies",
       vehicles: "Vehicles",
       drivers: "Drivers",
-      geofencing: "Geofencing",
-      chat: "Chat Support"
+      users: "Users"
     }
   },
   roles: {

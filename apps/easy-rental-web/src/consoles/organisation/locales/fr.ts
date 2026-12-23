@@ -120,7 +120,8 @@ export const fr = {
     status: "Réseau en Direct",
     logout: "Déconnexion",
     install: "Installer l'app",
-    profile: "Profil"
+    profile: "Profil",
+    orgSettings: "Paramètres de l'organisation"
   },
   views: {
     PROFILE: "Profil",
@@ -128,7 +129,8 @@ export const fr = {
     AGENCIES: "Agences du Réseau",
     ROLES: "Postes & Permissions",
     STAFF: "Gestion du Personnel",
-    SUBSCRIPTION: "Abonnement & Billing"
+    SUBSCRIPTION: "Abonnement & Billing",
+    SETTINGS: "Paramètres de l'organisation"
   },
   subscription: {
     licenceStatus: "État de la licence",
@@ -138,7 +140,7 @@ export const fr = {
     availablePlans: "Plans disponibles",
     plansSubtitle: "Optimisez votre infrastructure réseau",
     dangerZone: "Zone de danger",
-    dangerDesc: "Le passage au plan FREE désactivera les fonctionnalités premium (Chat, Geofencing) et pourrait bloquer la création de nouvelles agences.",
+    dangerDesc: "Le passage au plan FREE réduit vos quotas (agences, véhicules, chauffeurs, utilisateurs) et pourrait bloquer la création de nouvelles agences.",
     confirmFree: "Voulez-vous vraiment repasser au plan gratuit ? Certains accès seront limités.",
     alertFreeSuccess: "Retour au plan FREE effectué.",
     alertUpgradeSuccess: "Félicitations ! Vous êtes passé au plan",
@@ -181,8 +183,7 @@ export const fr = {
       agencies: "Agences",
       vehicles: "Véhicules",
       drivers: "Chauffeurs",
-      geofencing: "Géofencing",
-      chat: "Chat Support"
+      users: "Utilisateurs"
     }
   },
   roles: {
