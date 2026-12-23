@@ -176,10 +176,15 @@ export const authService = {
     persistAuthToken(token);
     client.setAuthToken(token);
   },
-  updateProfile: (data: { firstname: string; lastname: string }) =>
+  /**
+   * `phone` (facultatif, clients) : absent = inchangé, chaîne vide = effacé, sinon numéro E.164.
+   * Il sert à préremplir les réservations du client.
+   */
+  updateProfile: (data: { firstname: string; lastname: string; phone?: string | null }) =>
     client.put<Record<string, unknown>>('/api/users/profile', {
       firstname: data.firstname,
       lastname: data.lastname,
+      ...(data.phone !== undefined ? { phone: data.phone ?? '' } : {}),
     }),
 
   updatePassword: (data: { oldPassword: string; newPassword: string }) =>

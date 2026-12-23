@@ -108,7 +108,8 @@ export const RentalDetailsModal = ({ rentalId, onClose, t }: any) => {
                     <h4 className="text-[11px] font-black uppercase text-[#0528d6] italic border-b dark:border-slate-800 pb-2 flex items-center gap-2"><User size={14}/> {t.table.customer}</h4>
                     <DataRow label={t.auth.lastname} value={rental.clientName} />
                     <DataRow label={t.agencies.card.phone} value={formatPhone(rental.clientPhone)} icon={<Phone size={10}/>} />
-                    <DataRow label={t.onboarding.form.legal} value={rental.cniNumber || 'N/A'} mono />
+                    {rental.clientEmail && <DataRow label="Email" value={rental.clientEmail} />}
+                    <DataRow label="Pièce d'identité" value={rental.cniNumber || 'N/A'} mono />
                 </section>
 
                 <section className="p-7 bg-slate-50 dark:bg-slate-900/50 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 space-y-4">
@@ -165,7 +166,7 @@ export const RentalDetailsModal = ({ rentalId, onClose, t }: any) => {
 
 const DataRow = ({ label, value, icon, mono }: any) => (
     <div className="flex justify-between items-center gap-4">
-        <span className="text-[10px] font-black uppercase italic tracking-widest text-slate-400 whitespace-nowrap">{label}</span>
+        <span className="text-xs font-black uppercase italic tracking-widest text-slate-500 whitespace-nowrap">{label}</span>
         <div className="flex items-center gap-2 overflow-hidden italic">
             {icon && <span className="text-[#0528d6]">{icon}</span>}
             <span className={`text-sm font-black text-slate-800 dark:text-slate-100 truncate ${mono ? 'font-mono' : ''}`}>{value || '---'}</span>

@@ -131,6 +131,8 @@ export const en = {
     accountHint: "Edit your identity — changes are saved to the database.",
     firstname: "First name",
     lastname: "Last name",
+    phone: "Phone (optional)",
+    phoneHint: "Prefilled in your bookings so the agency can reach you.",
     updateProfile: "Update profile",
     profileRequired: "First name and last name are required.",
     profileSuccess: "Profile updated successfully.",

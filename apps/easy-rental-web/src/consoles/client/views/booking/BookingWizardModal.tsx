@@ -30,6 +30,8 @@ import {
   rentalPeriodOverlapsSchedule,
   resolveMediaDisplayUrl,
   computeRentalQuote,
+  driverLicenseLabel,
+  drivingLicenseIssue,
   resolvePricingRates,
   hasPricingForType,
   getPricingRate,
@@ -37,6 +39,9 @@ import {
 } from '@pwa-easy-rental/shared-services';
 import { DateTimePicker } from '@pwa-easy-rental/shared-ui';
 import { Portal } from '../../components/Portal';
+
+/** Événement écouté par la console client pour recharger le profil (téléphone mémorisé). */
+export const CLIENT_PROFILE_CHANGED_EVENT = 'easyrental:client-profile-changed';
 
 const VEHICLE_FALLBACK = '/client/vehicle-placeholder.svg';
 
@@ -98,7 +103,17 @@ export const BookingWizardModal = ({
     rentalType: (initialRentalType || 'DAILY') as RentalType,
   });
 
+  // Profil chargé après l'ouverture : préremplir le téléphone s'il n'a pas encore été saisi.
+  const profilePhone = userData?.phone;
+  useEffect(() => {
+    if (!profilePhone) return;
+    setForm((prev) => (prev.clientPhone.trim() ? prev : { ...prev, clientPhone: formatPhone(profilePhone) }));
+  }, [profilePhone]);
+
   const selectedDriver = drivers.find((d) => d.id === form.driverId);
+  const driverLicenseIssue = (d: any) =>
+    drivingLicenseIssue(d?.licenseExpiry, form.startDate, form.endDate, driverLicenseLabel(d?.firstname, d?.lastname));
+  const selectedDriverLicenseIssue = selectedDriver ? driverLicenseIssue(selectedDriver) : null;
   const contactAgency = initRes?.agency ?? agency;
 
   const quote = useMemo(() => {
@@ -110,7 +125,8 @@ export const BookingWizardModal = ({
     // No quote / billing preview for a start date already in the past
     if (start.getTime() < Date.now() - 60_000) return null;
     if (rentalPeriodOverlapsSchedule(form.startDate, form.endDate, schedule)) return null;
-    const depositPct = Number(agency?.depositPercentage);
+    const rawPct = agency?.depositPercentage;
+    const depositPct = rawPct == null || rawPct === '' ? NaN : Number(rawPct);
     return computeRentalQuote(
       {
         startDate: start,
@@ -118,7 +134,8 @@ export const BookingWizardModal = ({
         rentalType: form.rentalType,
         vehiclePricing: vehiclePricing ?? { pricePerHour: 0, pricePerDay: 0, pricePerMonth: 0 },
         driverPricing: resolvePricingRates(selectedDriver?.pricing),
-        cautionRate: Number.isFinite(depositPct) && depositPct > 0 ? depositPct / 100 : null,
+        // Caution de l'agence, 0 % compris (le backend applique aussi 0 %).
+        cautionRate: Number.isFinite(depositPct) && depositPct >= 0 ? depositPct / 100 : null,
       },
       true
     );
@@ -154,9 +171,10 @@ export const BookingWizardModal = ({
     if (selectedDriver && !hasPricingForType(selectedDriver?.pricing, form.rentalType)) {
       add('driver-pricing', 'Tarif chauffeur non configuré.');
     }
+    if (selectedDriverLicenseIssue) add('driver-license', `${selectedDriverLicenseIssue} Choisissez un autre chauffeur.`);
     if (quote && quote.baseAmount <= 0) add('zero', 'Montant de base invalide.');
     return items;
-  }, [form, vehicle, selectedDriver, quote, isDriverRequired, driversLoading, drivers.length]);
+  }, [form, vehicle, selectedDriver, quote, isDriverRequired, driversLoading, drivers.length, selectedDriverLicenseIssue]);
 
   const canSubmit = missingPrereqs.length === 0 && !loading;
   const estimatedDeposit = quote?.requestedDeposit ?? 0;
@@ -205,6 +223,10 @@ export const BookingWizardModal = ({
       if (res.ok && res.data?.isAllowed) {
         setInitRes(res.data);
         setPhase('success');
+        // Première réservation : le backend a mémorisé le téléphone dans le profil → recharger le profil.
+        if (!profilePhone && typeof window !== 'undefined') {
+          window.dispatchEvent(new Event(CLIENT_PROFILE_CHANGED_EVENT));
+        }
       } else {
         setError(res.data?.message || "Ce créneau n'est plus disponible.");
       }
@@ -237,7 +259,7 @@ export const BookingWizardModal = ({
               <h3 className="text-lg md:text-xl font-bold tracking-tight">
                 {phase === 'form' ? 'Réserver ce véhicule' : 'Demande envoyée'}
               </h3>
-              <p className="text-[10px] opacity-80 font-medium uppercase tracking-widest hidden sm:block">
+              <p className="text-xs opacity-80 font-medium uppercase tracking-widest hidden sm:block">
                 Devis indicatif · confirmation par l&apos;agence
               </p>
             </div>
@@ -258,7 +280,7 @@ export const BookingWizardModal = ({
               <>
                 {submitAttempted && missingPrereqs.length > 0 && (
                   <div className="p-4 bg-amber-50 border-2 border-amber-200 rounded-2xl">
-                    <p className="text-[10px] font-bold uppercase text-amber-700 flex items-center gap-2 mb-2">
+                    <p className="text-xs font-bold uppercase text-amber-700 flex items-center gap-2 mb-2">
                       <AlertCircle size={14} /> À corriger
                     </p>
                     <ul className="text-xs text-amber-800 space-y-1 list-disc pl-4">
@@ -281,7 +303,7 @@ export const BookingWizardModal = ({
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                   <section className="space-y-5">
-                    <h4 className="text-[11px] font-bold text-[#0528d6] uppercase tracking-widest border-b pb-2 flex items-center gap-2">
+                    <h4 className="text-xs font-bold text-[#0528d6] uppercase tracking-widest border-b pb-2 flex items-center gap-2">
                       <Car size={14} /> 1. Véhicule & options
                     </h4>
 
@@ -296,7 +318,7 @@ export const BookingWizardModal = ({
                       </div>
                       <div className="min-w-0">
                         <p className="font-bold truncate">{vehicle.brand} {vehicle.model}</p>
-                        <p className="text-[10px] font-mono text-slate-500">{vehicle.licencePlate}</p>
+                        <p className="text-xs font-mono text-slate-500">{vehicle.licencePlate}</p>
                         <p className="text-sm font-bold text-[#0528d6] mt-1">{priceForVehicle()} XAF</p>
                       </div>
                     </div>
@@ -307,7 +329,7 @@ export const BookingWizardModal = ({
                           key={type}
                           type="button"
                           onClick={() => setForm({ ...form, rentalType: type })}
-                          className={`flex-1 py-2 rounded-lg text-[10px] font-bold uppercase transition-all ${
+                          className={`flex-1 py-2 rounded-lg text-xs font-bold uppercase transition-all ${
                             form.rentalType === type ? 'bg-[#0528d6] text-white' : 'text-slate-400'
                           }`}
                         >
@@ -318,9 +340,8 @@ export const BookingWizardModal = ({
 
                     {isDriverRequired && (
                       <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase flex justify-between">
-                          <span className="flex items-center gap-1"><User size={12} /> Chauffeur</span>
-                          <span className="text-red-500">Obligatoire</span>
+                        <label htmlFor="booking-driver" className="text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1">
+                          <User size={12} aria-hidden /> Chauffeur
                         </label>
                         {driversLoading ? (
                           <div className="flex items-center gap-2 p-3 text-xs text-slate-400">
@@ -331,31 +352,51 @@ export const BookingWizardModal = ({
                             Aucun chauffeur disponible sur cette période. Modifiez vos dates ou contactez l&apos;agence.
                           </p>
                         ) : (
-                          <select
-                            value={form.driverId}
-                            onChange={(e) => { setForm({ ...form, driverId: e.target.value }); setError(null); }}
-                            className="w-full p-3 bg-slate-50 border-2 border-slate-100 rounded-xl text-sm font-medium outline-none dark:text-white dark:bg-slate-900"
-                          >
-                            <option value="">Choisir un chauffeur</option>
-                            {drivers.map((d) => (
-                              <option key={d.id} value={d.id}>
-                                {d.firstname} {d.lastname}
-                              </option>
-                            ))}
-                          </select>
+                          <>
+                            <select
+                              id="booking-driver"
+                              required
+                              aria-invalid={Boolean(selectedDriverLicenseIssue) || undefined}
+                              aria-describedby={selectedDriverLicenseIssue ? 'booking-driver-license' : undefined}
+                              value={form.driverId}
+                              onChange={(e) => { setForm({ ...form, driverId: e.target.value }); setError(null); }}
+                              className="w-full p-3 bg-slate-50 border-2 border-slate-100 rounded-xl text-sm font-medium outline-none dark:text-white dark:bg-slate-900"
+                            >
+                              <option value="">Choisir un chauffeur</option>
+                              {drivers.map((d) => {
+                                const licenseBlocked = Boolean(driverLicenseIssue(d));
+                                return (
+                                  <option key={d.id} value={d.id} disabled={licenseBlocked && d.id !== form.driverId}>
+                                    {d.firstname} {d.lastname}
+                                    {licenseBlocked ? ' — indisponible (permis non valide sur la période)' : ''}
+                                  </option>
+                                );
+                              })}
+                            </select>
+                            {selectedDriverLicenseIssue && (
+                              <p id="booking-driver-license" role="alert" className="text-xs font-bold text-red-600">
+                                {selectedDriverLicenseIssue} Choisissez un autre chauffeur.
+                              </p>
+                            )}
+                          </>
                         )}
                       </div>
                     )}
                   </section>
 
                   <section className="space-y-5">
-                    <h4 className="text-[11px] font-bold text-[#0528d6] uppercase tracking-widest border-b pb-2 flex items-center gap-2">
+                    <h4 className="text-xs font-bold text-[#0528d6] uppercase tracking-widest border-b pb-2 flex items-center gap-2">
                       <Phone size={14} /> 2. Votre trajet
                     </h4>
 
                     <div>
-                      <label className="text-[10px] font-bold text-slate-500 uppercase">Votre téléphone</label>
+                      <label htmlFor="booking-phone" className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                        Votre téléphone
+                      </label>
                       <input
+                        id="booking-phone"
+                        required
+                        aria-describedby="booking-phone-help"
                         type="tel"
                         inputMode="tel"
                         autoComplete="tel"
@@ -364,7 +405,12 @@ export const BookingWizardModal = ({
                         placeholder={PHONE_PLACEHOLDER}
                         className="w-full mt-1.5 p-3 bg-slate-50 border-2 border-slate-100 rounded-xl text-sm outline-none focus:border-[#0528d6] dark:text-white dark:bg-slate-900"
                       />
-                      <p className="text-[10px] text-slate-400 mt-1 ml-1">{PHONE_HINTS.ANY}</p>
+                      <p id="booking-phone-help" className="text-xs text-slate-500 mt-1 ml-1">
+                        {PHONE_HINTS.ANY}{' '}
+                        {profilePhone
+                          ? 'Prérempli depuis votre profil (modifiable dans « Mon profil »).'
+                          : 'Il sera enregistré dans votre profil pour vos prochaines réservations.'}
+                      </p>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -381,16 +427,16 @@ export const BookingWizardModal = ({
                       if (blocks.length === 0) return null;
                       return (
                         <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/30">
-                          <p className="text-[10px] font-black uppercase italic tracking-widest text-amber-700 mb-2">
+                          <p className="text-xs font-black uppercase italic tracking-widest text-amber-700 mb-2">
                             Véhicule indisponible sur ces périodes
                           </p>
                           <div className="space-y-1.5 max-h-32 overflow-y-auto">
                             {blocks.map((b: any, i: number) => (
-                              <div key={i} className="flex items-center justify-between text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                              <div key={i} className="flex items-center justify-between text-xs font-bold text-amber-800 dark:text-amber-300">
                                 <span>
                                   {new Date(b.startDate).toLocaleDateString('fr-FR')} → {new Date(b.endDate).toLocaleDateString('fr-FR')}
                                 </span>
-                                <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40">
+                                <span className="text-xs font-black uppercase px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40">
                                   {String(b.status).toUpperCase() === 'MAINTENANCE' ? 'Maintenance' : 'Réservé'}
                                 </span>
                               </div>
@@ -408,7 +454,7 @@ export const BookingWizardModal = ({
                           const lbl = mode === 'HOURLY' ? '/heure' : mode === 'DAILY' ? '/jour' : '/mois';
                           return (
                             <div key={mode} className={`p-2 rounded-xl border ${form.rentalType === mode ? 'border-[#0528d6] bg-blue-50 dark:bg-blue-900/20' : 'border-slate-200 dark:border-slate-800'}`}>
-                              <div className="text-[8px] font-black uppercase text-slate-400">{lbl}</div>
+                              <div className="text-xs font-black uppercase text-slate-400">{lbl}</div>
                               <div className="text-xs font-black text-slate-700 dark:text-slate-200">{r != null ? `${r.toLocaleString('fr-FR')}` : '—'}</div>
                             </div>
                           );
@@ -416,13 +462,13 @@ export const BookingWizardModal = ({
                       </div>
 
                       {!quote || !quote.valid ? (
-                        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-100 text-[11px] font-bold italic text-amber-700 text-center">
+                        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-100 text-xs font-bold italic text-amber-700 text-center">
                           Choisissez une période valide (le retour doit être après le départ) pour voir le tarif.
                         </div>
                       ) : (
                         <>
                           <div className="flex justify-between text-slate-500 text-sm">
-                            <span className="flex items-center gap-2 text-[10px] font-bold uppercase"><Clock size={12} /> Facturé</span>
+                            <span className="flex items-center gap-2 text-xs font-bold uppercase"><Clock size={12} /> Facturé</span>
                             <span className="font-bold">{quote.billedLabel}</span>
                           </div>
 
@@ -438,7 +484,7 @@ export const BookingWizardModal = ({
                           {pointsBalance > 0 && (
                             <div className="p-4 rounded-2xl bg-amber-50/60 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-900/30 space-y-3">
                               <label className="flex items-center justify-between gap-3 cursor-pointer">
-                                <span className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-amber-700">
+                                <span className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-amber-700">
                                   <Gift size={14} /> Utiliser mes points (solde: {pointsBalance.toLocaleString('fr-FR')})
                                 </span>
                                 <input
@@ -461,7 +507,7 @@ export const BookingWizardModal = ({
                                     onChange={(e) => setRedeemPoints(Number(e.target.value))}
                                     className="w-full accent-[#0528d6]"
                                   />
-                                  <div className="flex items-center justify-between text-[11px]">
+                                  <div className="flex items-center justify-between text-xs">
                                     <input
                                       type="number"
                                       min={0}
@@ -484,14 +530,14 @@ export const BookingWizardModal = ({
 
                           {outstandingDebt > 0 && (
                             <div className="flex justify-between items-center p-3 rounded-2xl bg-red-50 dark:bg-red-900/20 border border-red-100 text-red-600">
-                              <span className="text-[10px] font-black uppercase italic tracking-widest">Dette antérieure à régler</span>
+                              <span className="text-xs font-black uppercase italic tracking-widest">Dette antérieure à régler</span>
                               <span className="text-sm font-black italic">+ {Math.round(outstandingDebt).toLocaleString('fr-FR')} XAF</span>
                             </div>
                           )}
 
                           <div className="flex justify-between items-center p-4 bg-[#0528d6] rounded-2xl text-white">
                             <div>
-                              <p className="text-[9px] font-bold uppercase opacity-80">
+                              <p className="text-xs font-bold uppercase opacity-80">
                                 {outstandingDebt > 0 ? 'À régler en agence (acompte 60 % + dette)' : 'Acompte estimé (60 %) — à régler en agence'}
                               </p>
                               <p className="text-2xl font-bold mt-1">{Math.round(estimatedDeposit + outstandingDebt).toLocaleString('fr-FR')} XAF</p>
@@ -501,7 +547,7 @@ export const BookingWizardModal = ({
                         </>
                       )}
 
-                      <p className="text-[10px] text-slate-500 leading-relaxed">
+                      <p className="text-xs text-slate-500 leading-relaxed">
                         Le paiement en ligne arrive bientôt. Pour l&apos;instant, l&apos;agence vous contactera pour confirmer la réservation.
                       </p>
                     </div>
@@ -531,7 +577,7 @@ export const BookingWizardModal = ({
 
                 {contactAgency && (
                   <div className="p-6 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
-                    <p className="text-[10px] font-bold text-[#0528d6] uppercase tracking-widest">Contacter l&apos;agence</p>
+                    <p className="text-xs font-bold text-[#0528d6] uppercase tracking-widest">Contacter l&apos;agence</p>
                     <p className="font-bold text-lg">{contactAgency.name}</p>
                     {(contactAgency.address || contactAgency.city) && (
                       <p className="text-sm text-slate-600 flex items-start gap-2">

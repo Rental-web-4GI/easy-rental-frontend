@@ -131,6 +131,8 @@ export const fr = {
     accountHint: "Modifiez votre identité — les changements sont enregistrés en base.",
     firstname: "Prénom",
     lastname: "Nom de famille",
+    phone: "Téléphone (facultatif)",
+    phoneHint: "Prérempli dans vos réservations pour que l'agence puisse vous joindre.",
     updateProfile: "Mettre à jour le profil",
     profileRequired: "Le prénom et le nom sont obligatoires.",
     profileSuccess: "Profil mis à jour avec succès.",

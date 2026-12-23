@@ -25,15 +25,25 @@ export function toApiRentalInitPayload(data: Record<string, unknown>): Record<st
   };
 }
 
+/** Texte nettoyé, ou null si vide (champs facultatifs). */
+function trimmedOrNull(value: unknown): string | null {
+  if (value == null) return null;
+  const text = String(value).trim();
+  return text === '' ? null : text;
+}
+
 /** Maps agency rental form (camelCase) to API snake_case. */
 export function toApiAgencyRentalPayload(data: Record<string, unknown>): Record<string, unknown> {
   const driverId = data.driverId ?? data.driver_id;
   const deposit = data.requestedDeposit ?? data.initialPaymentAmount ?? data.initial_payment_amount;
+  // Permis du client : utile seulement s'il conduit lui-même (pas de chauffeur assigné).
+  const clientLicenseExpiry = driverId ? null : trimmedOrNull(data.clientLicenseExpiry ?? data.client_license_expiry);
   return {
     client_name: data.clientName ?? data.client_name,
     client_phone: clientPhoneE164(data.clientPhone ?? data.client_phone),
-    client_email: data.clientEmail ?? data.client_email ?? null,
-    cni_number: data.cniNumber ?? data.cni_number ?? null,
+    client_email: trimmedOrNull(data.clientEmail ?? data.client_email),
+    cni_number: trimmedOrNull(data.cniNumber ?? data.cni_number),
+    client_license_expiry: clientLicenseExpiry,
     vehicle_id: data.vehicleId ?? data.vehicle_id,
     driver_id: driverId || null,
     start_date: data.startDate ?? data.start_date,
