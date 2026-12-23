@@ -51,6 +51,8 @@ export default function OrganisationDashboard() {
   const [orgData, setOrgData] = useState<any>(null);
   // Inscription propriétaire (Kernel) en cours : null = rien à finaliser (ou backend sans ces routes).
   const [ownerOnboarding, setOwnerOnboarding] = useState<OwnerOnboardingStatus | null>(null);
+  // Assistant d'inscription terminé (next_step = DONE) : nom de l'organisation Yowyob qu'il a créée.
+  const [ownerWizardDone, setOwnerWizardDone] = useState<{ organizationName: string | null } | null>(null);
 
   const t = lang === 'FR' ? fr : en;
   const agencyT = lang === 'FR' ? agencyFr : agencyEn;
@@ -91,13 +93,16 @@ export default function OrganisationDashboard() {
     try {
       const res = await ownerOnboardingService.getStatus();
       if (res.ok && res.data.next_step !== 'DONE') {
+        setOwnerWizardDone(null);
         setOwnerOnboarding(res.data);
         return true;
       }
+      setOwnerWizardDone(res.ok ? { organizationName: res.data.organization?.name ?? null } : null);
       if (!res.ok) {
         console.info('[owner-onboarding] état indisponible, console normale :', res.status, res.error);
       }
     } catch (e) {
+      setOwnerWizardDone(null);
       console.info('[owner-onboarding] état indisponible, console normale :', e);
     }
     setOwnerOnboarding(null);
@@ -264,18 +269,27 @@ export default function OrganisationDashboard() {
     <div className="min-h-screen flex flex-col items-center justify-center bg-[#f4f7fe] dark:bg-[#080b14] p-6">
       <OwnerOnboardingWizard
         initialStatus={ownerOnboarding}
-        onDone={() => { setOwnerOnboarding(null); setIsLoading(true); fetchProfile(); }}
+        onDone={() => {
+          setOwnerWizardDone({ organizationName: ownerOnboarding.organization?.name ?? null });
+          setOwnerOnboarding(null);
+          setIsLoading(true);
+          fetchProfile();
+        }}
         onLogout={() => { clearAuthSession(); window.location.reload(); }}
       />
     </div>
   );
 
-  if (!isOnboarded) return (
+  // Assistant d'inscription terminé : l'organisation Yowyob existe déjà. Si sa fiche locale est là,
+  // rien d'indispensable ne manque (console directement) ; sinon l'ancien écran ne sert plus qu'à
+  // compléter le profil local, sans redemander le nom (voir OnboardingStepper.localProfileOnly).
+  if (!isOnboarded && !(ownerWizardDone && orgData)) return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-[#f4f7fe] dark:bg-[#080b14] p-6">
       <OnboardingStepper
         orgId={orgData?.id}
-        initialName={orgData?.name}
+        initialName={orgData?.name || ownerWizardDone?.organizationName}
         initialOrg={orgData}
+        localProfileOnly={Boolean(ownerWizardDone)}
         userEmail={userData?.email}
         onComplete={() => { setIsOnboarded(true); fetchProfile(); }} 
         onLogout={() => { clearAuthSession(); window.location.reload(); }} 

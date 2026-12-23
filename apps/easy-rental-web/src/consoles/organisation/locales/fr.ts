@@ -50,6 +50,7 @@ export const fr = {
     step2Sub: "Localisation & Siège",
     step3Title: "Légal",
     step3Sub: "Conformité & Temps",
+    localProfileNotice: "Votre organisation Yowyob « {name} » a été créée par l'assistant d'inscription. Complétez ici son profil local (logo, adresse, RCCM, NIU…) : chaque champ est facultatif et reste modifiable plus tard.",
     form: {
       who: "Qui êtes-vous ?",
       whoSub: "Définissez l'image de marque de votre réseau",

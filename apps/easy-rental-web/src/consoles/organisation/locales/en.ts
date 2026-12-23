@@ -47,6 +47,7 @@ export const en = {
     step2Sub: "Location & HQ",
     step3Title: "Legal",
     step3Sub: "Compliance & Time",
+    localProfileNotice: "Your Yowyob organization \"{name}\" was created by the sign-up assistant. Complete its local profile here (logo, address, RCCM, NIU…): every field is optional and can be changed later.",
     form: {
       who: "Who are you?",
       whoSub: "Define your network's brand image",
