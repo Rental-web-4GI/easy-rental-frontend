@@ -1,32 +1,35 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 import React, { useState } from 'react';
-import { Mail, Lock, User, Building, ShieldCheck, ArrowRight, Loader2, Languages, Sun, Moon } from 'lucide-react';
+import { Mail, Lock, ShieldCheck, ArrowRight, Loader2, Languages, Sun, Moon } from 'lucide-react';
 import { AuthInput } from '../components/AuthInput';
+import { OwnerSignupForm } from '../components/OwnerSignupForm';
 import { HeaderIconButton } from '../components/HeaderIconButton';
 
-export const AuthView = ({ onAuth, lang, setLang, darkMode, toggleTheme, t }: any) => {
-  const [isSignUp, setIsSignUp] = useState(false);
+/**
+ * Connexion manager + inscription propriétaire (agence ou freelance).
+ * `initialSignUp` / `initialKind` permettent d'ouvrir directement l'inscription (page freelance).
+ */
+export const AuthView = ({
+  onAuth, lang, setLang, darkMode, toggleTheme, t,
+  initialSignUp = false, initialKind = 'ORGANIZATION',
+}: any) => {
+  const [isSignUp, setIsSignUp] = useState<boolean>(initialSignUp);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [mfaStep, setMfaStep] = useState<{ token: string; channel?: string } | null>(null);
   const [mfaCode, setMfaCode] = useState('');
-  const [form, setForm] = useState({ 
-    firstname: '', 
-    lastname: '', 
-    email: '', 
-    password: '', 
-    orgName: '' 
-  });
+  const [form, setForm] = useState({ email: '', password: '' });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError('');
 
+    // L'inscription passe par OwnerSignupForm : ce formulaire ne sert plus qu'à la connexion.
     const result = mfaStep
-      ? await onAuth(isSignUp, form, { token: mfaStep.token, code: mfaCode })
-      : await onAuth(isSignUp, form);
+      ? await onAuth(false, form, { token: mfaStep.token, code: mfaCode })
+      : await onAuth(false, form);
 
     if (typeof result === 'object' && result && 'mfaRequired' in result && result.mfaRequired) {
       setMfaStep({ token: result.mfaToken, channel: result.mfaChannel });
@@ -93,77 +96,91 @@ export const AuthView = ({ onAuth, lang, setLang, darkMode, toggleTheme, t }: an
                 </p>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-5">
+              {isSignUp ? (
+                <OwnerSignupForm
+                  initialKind={initialKind}
+                  onBackToLogin={() => { setIsSignUp(false); setError(''); }}
+                />
+              ) : (
+              <form onSubmit={handleSubmit} className="space-y-5" noValidate>
                 {mfaStep ? (
                   <div className="space-y-5 animate-in fade-in">
-                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                    <p className="text-sm text-slate-500 dark:text-slate-400" aria-live="polite">
                       Un code de vérification a été envoyé{mfaStep.channel ? ` (${mfaStep.channel})` : ''}.
                     </p>
                     <AuthInput
-                      label="Code MFA"
+                      label="Code de vérification"
                       icon={<ShieldCheck />}
                       placeholder="123456"
+                      autoComplete="one-time-code"
+                      inputMode="numeric"
+                      required
                       value={mfaCode}
                       onChange={v => setMfaCode(v)}
                     />
                     <button
                       type="button"
                       onClick={() => { setMfaStep(null); setMfaCode(''); }}
-                      className="text-xs font-bold text-slate-400 hover:text-[#0528d6]"
+                      className="text-xs font-bold text-slate-500 hover:text-[#0528d6] rounded outline-none focus-visible:ring-2 focus-visible:ring-[#0528d6]"
                     >
                       Retour à la connexion
                     </button>
                   </div>
                 ) : (
                   <>
-                {isSignUp && (
-                  <div className="animate-in fade-in slide-in-from-top-4 duration-500 space-y-5">
-                    <div className="grid grid-cols-2 gap-4">
-                      <AuthInput label={t.auth.firstname} icon={<User/>} placeholder="Jean" value={form.firstname} onChange={v => setForm({...form, firstname: v})} />
-                      <AuthInput label={t.auth.lastname} icon={<User/>} placeholder="Dupont" value={form.lastname} onChange={v => setForm({...form, lastname: v})} />
-                    </div>
-                    <AuthInput label={t.auth.orgName} icon={<Building/>} placeholder="Global Rent Ltd" value={form.orgName} onChange={v => setForm({...form, orgName: v})} />
-                  </div>
-                )}
-                
-                <AuthInput label={t.auth.email} icon={<Mail/>} type="email" placeholder="manager@rental.com" value={form.email} onChange={v => setForm({...form, email: v})} />
-                <AuthInput label={t.auth.password} icon={<Lock/>} type="password" placeholder="••••••••" value={form.password} onChange={v => setForm({...form, password: v})} />
+                    <AuthInput
+                      label="Email ou identifiant Yowyob"
+                      icon={<Mail/>}
+                      placeholder="prenom.nom ou vous@exemple.com"
+                      autoComplete="username"
+                      required
+                      value={form.email}
+                      onChange={v => setForm({...form, email: v})}
+                    />
+                    <AuthInput
+                      label={t.auth.password}
+                      icon={<Lock/>}
+                      type="password"
+                      placeholder="••••••••"
+                      autoComplete="current-password"
+                      required
+                      value={form.password}
+                      onChange={v => setForm({...form, password: v})}
+                    />
                   </>
                 )}
 
-                {error && (
-                  <div className="p-3 bg-red-50 dark:bg-red-900/20 border-2 border-red-100 dark:border-red-900/30 text-red-600 dark:text-red-400 text-xs font-bold rounded-xl flex items-center gap-2">
-                    <div className="size-1.5 bg-red-600 rounded-full animate-pulse" /> {error}
-                  </div>
-                )}
+                <div aria-live="assertive" role="alert">
+                  {error && (
+                    <div className="p-3 bg-red-50 dark:bg-red-900/20 border-2 border-red-100 dark:border-red-900/30 text-red-600 dark:text-red-400 text-xs font-bold rounded-xl flex items-center gap-2">
+                      <div className="size-1.5 bg-red-600 rounded-full animate-pulse" aria-hidden="true" /> {error}
+                    </div>
+                  )}
+                </div>
 
                 <button 
+                  type="submit"
                   disabled={loading}
-                  className="w-full py-4 bg-[#0528d6] text-white rounded-xl font-bold text-sm shadow-xl shadow-blue-600/20 hover:bg-blue-700 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-3 mt-8"
+                  className="w-full py-4 bg-[#0528d6] text-white rounded-xl font-bold text-sm shadow-xl shadow-blue-600/20 hover:bg-blue-700 hover:scale-[1.01] active:scale-95 outline-none focus-visible:ring-4 focus-visible:ring-[#0528d6]/30 transition-all flex items-center justify-center gap-3 mt-8"
                 >
-                  {loading ? <Loader2 className="animate-spin size-5" /> : (
+                  {loading ? <Loader2 className="animate-spin size-5" aria-label="Chargement" /> : (
                     <>
-                      {mfaStep ? 'Valider le code' : (isSignUp ? t.auth.btnSignUp : t.auth.btnSignIn)}
-                      <ArrowRight size={18} />
+                      {mfaStep ? 'Valider le code' : t.auth.btnSignIn}
+                      <ArrowRight size={18} aria-hidden="true" />
                     </>
                   )}
                 </button>
               </form>
+              )}
 
               <div className="mt-10 flex flex-col items-center gap-4 shrink-0">
                 <button
-                  onClick={() => { setIsSignUp(!isSignUp); setError(''); }}
-                  className="text-xs font-bold text-slate-400 hover:text-[#0528d6] transition-colors tracking-tight italic"
+                  type="button"
+                  onClick={() => { setIsSignUp(!isSignUp); setError(''); setMfaStep(null); }}
+                  className="text-xs font-bold text-slate-500 hover:text-[#0528d6] rounded outline-none focus-visible:ring-2 focus-visible:ring-[#0528d6] transition-colors tracking-tight italic"
                 >
-                  {isSignUp ? t.auth.toggleSignIn : t.auth.toggleSignUp}
+                  {isSignUp ? t.auth.toggleSignIn : 'Pas encore de compte ? Créez votre espace agence ou freelance'}
                 </button>
-
-                <a
-                  href="/organisation/freelance-signup"
-                  className="text-[10px] font-black italic uppercase tracking-widest text-slate-400 hover:text-[#0528d6] transition-colors"
-                >
-                  Vous êtes un particulier ? Devenir freelance →
-                </a>
 
                 <div className="w-full h-px bg-slate-100 dark:bg-slate-800 my-2" />
 
