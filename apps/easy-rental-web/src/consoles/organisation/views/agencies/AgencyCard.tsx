@@ -2,7 +2,7 @@
 'use client';
 import React from 'react';
 import { MapPin, Phone, Mail, Trash2, Edit3, Info, Clock, BarChart3 } from 'lucide-react';
-import { resolveMediaDisplayUrl } from '@pwa-easy-rental/shared-services';
+import { resolveMediaDisplayUrl, formatPhone } from '@pwa-easy-rental/shared-services';
 
 export const AgencyCard = ({ agency, orgData, onEdit, onDelete, onView, t }: any) => {
   // Replis d'affichage : logo et email de l'organisation quand l'agence n'a pas les siens.
@@ -53,7 +53,7 @@ export const AgencyCard = ({ agency, orgData, onEdit, onDelete, onView, t }: any
       </div>
       <div className="flex items-center gap-3 text-xs font-bold text-slate-600 dark:text-slate-400 italic overflow-hidden">
         <Phone size={14} className="text-slate-300 dark:text-slate-600 shrink-0" /> 
-        <span className="truncate">{agency.phone || '—'}</span>
+        <span className="truncate">{formatPhone(agency.phone) || '—'}</span>
       </div>
       <div className="flex items-center justify-between gap-3 p-3 bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-100 dark:border-slate-800">
         <div className="flex items-center gap-2 text-[10px] font-black text-slate-500 uppercase italic">

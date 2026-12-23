@@ -6,7 +6,9 @@ import {
   ShieldCheck, Globe, ChevronLeft, Sparkles, AlignLeft,
   Mail, Phone, Clock, Hash, LogOut
 } from 'lucide-react';
-import { orgService } from '@pwa-easy-rental/shared-services';
+import {
+  orgService, PHONE_HINTS, PHONE_PLACEHOLDER, cleanPhoneInput, formatPhone, validatePhone,
+} from '@pwa-easy-rental/shared-services';
 import { StepperInput } from './StepperInput';
 import { StepperArea } from './StepperArea';
 import { LogoUpload } from './LogoUpload';
@@ -22,7 +24,7 @@ export const OnboardingStepper = ({ orgId, initialName, initialOrg, userEmail, o
     city: initialOrg?.city || '',
     postalCode: initialOrg?.postalCode || '',
     region: initialOrg?.region || '',
-    phone: initialOrg?.phone || '',
+    phone: formatPhone(initialOrg?.phone),
     // Pré-rempli avec l'email du compte connecté — modifiable si contact différent
     email: initialOrg?.email || userEmail || '',
     website: initialOrg?.website || '',
@@ -35,10 +37,16 @@ export const OnboardingStepper = ({ orgId, initialName, initialOrg, userEmail, o
 
   const handleChange = (e: any) => setFormData({ ...formData, [e.target.name]: e.target.value });
 
+  // Téléphone de l'organisation : mobile ou fixe camerounais (E.164 à l'envoi, via toApiOrgPayload).
+  // Une ancienne valeur non modifiée ne bloque pas l'enregistrement.
+  const [initialPhone] = useState(() => formatPhone(initialOrg?.phone));
+  const phoneUnchanged = formData.phone !== '' && formData.phone === initialPhone;
+  const phoneError = formData.phone.trim() && !phoneUnchanged ? validatePhone(formData.phone, 'CM') : null;
+
   const isStepValid = () => {
     const isFull = (v: string) => v && v.trim() !== '' && v !== 'string';
     if (step === 1) return isFull(formData.name) && isFull(formData.description) && isFull(formData.website);
-    if (step === 2) return isFull(formData.city) && isFull(formData.region) && isFull(formData.address) && isFull(formData.phone) && isFull(formData.email);
+    if (step === 2) return isFull(formData.city) && isFull(formData.region) && isFull(formData.address) && isFull(formData.phone) && !phoneError && isFull(formData.email);
     if (step === 3) return isFull(formData.registrationNumber) && isFull(formData.taxNumber) && isFull(formData.postalCode);
     return false;
   };
@@ -134,13 +142,14 @@ export const OnboardingStepper = ({ orgId, initialName, initialOrg, userEmail, o
                           label={t.onboarding.form.phone}
                           name="phone"
                           value={formData.phone}
-                          onChange={handleChange}
+                          onChange={(e: any) => setFormData({ ...formData, phone: cleanPhoneInput(e.target.value) })}
                           icon={Phone}
-                          placeholder="678123456"
-                          pattern="^[0-9]{9}$"
-                          title="Exactement 9 chiffres (ex: 678123456)"
-                          inputMode="numeric"
-                          maxLength={9}
+                          type="tel"
+                          placeholder={PHONE_PLACEHOLDER}
+                          inputMode="tel"
+                          autoComplete="tel"
+                          hint={PHONE_HINTS.CM}
+                          error={phoneError}
                         />
                         <StepperInput label={t.onboarding.form.email} name="email" type="email" value={formData.email} onChange={handleChange} icon={Mail} />
                     </div>

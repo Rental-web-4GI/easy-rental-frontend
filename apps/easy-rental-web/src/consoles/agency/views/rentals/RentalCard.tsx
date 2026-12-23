@@ -2,6 +2,7 @@
 'use client';
 import React from 'react';
 import { Calendar, MapPin, ArrowUpRight, Info, Banknote } from 'lucide-react';
+import { formatPhone } from '@pwa-easy-rental/shared-services';
 
 export const RentalCard = ({ rental, onView }: any) => {
   const getStatusStyle = (status: string) => {
@@ -36,7 +37,7 @@ export const RentalCard = ({ rental, onView }: any) => {
           </h4>
 
           <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-            {rental.clientPhone}
+            {formatPhone(rental.clientPhone)}
           </p>
         </div>
       </div>

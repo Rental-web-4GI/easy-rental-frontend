@@ -29,7 +29,7 @@ import {
   ChevronRight,
   Gauge,
 } from 'lucide-react';
-import { vehicleService, agencyService, orgService, formatXaf, vehicleStatusLabel } from '@pwa-easy-rental/shared-services';
+import { vehicleService, agencyService, orgService, formatXaf, vehicleStatusLabel, formatPhone } from '@pwa-easy-rental/shared-services';
 import { BookingWizardModal } from './booking/BookingWizardModal';
 import MyCalendar from '@/consoles/client/components/MyCalendar';
 
@@ -149,7 +149,7 @@ export const VehicleDetailsView = ({ vehicleId, onBack, userData, lang = 'FR' }:
               <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-xs text-slate-500">
                 <span className="flex items-center gap-1"><Store size={12} /> {agency?.name}</span>
                 <span className="flex items-center gap-1"><MapPin size={12} /> {agency?.city}</span>
-                {agency?.phone && <span className="flex items-center gap-1"><Phone size={12} /> {agency.phone}</span>}
+                {agency?.phone && <span className="flex items-center gap-1"><Phone size={12} /> {formatPhone(agency.phone)}</span>}
               </div>
             </div>
           </div>

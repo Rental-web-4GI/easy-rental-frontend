@@ -2,6 +2,13 @@
 import { normalizeAgency } from './agency.mapper';
 import { normalizeDriver } from './driver.mapper';
 import { extractApiErrorMessage, normalizeVehicle } from './vehicle.mapper';
+import { normalizePhone } from '../utils/phone';
+
+/** Téléphone client en E.164 si valide ; sinon tel quel (le backend renvoie une erreur claire). */
+function clientPhoneE164(value: unknown): unknown {
+  if (value == null || String(value).trim() === '') return value;
+  return normalizePhone(String(value), 'ANY') ?? value;
+}
 
 /** Maps client rental init form (camelCase) to API snake_case. */
 export function toApiRentalInitPayload(data: Record<string, unknown>): Record<string, unknown> {
@@ -13,7 +20,7 @@ export function toApiRentalInitPayload(data: Record<string, unknown>): Record<st
     start_date: data.startDate ?? data.start_date,
     end_date: data.endDate ?? data.end_date,
     rental_type: data.rentalType ?? data.rental_type,
-    client_phone: data.clientPhone ?? data.client_phone,
+    client_phone: clientPhoneE164(data.clientPhone ?? data.client_phone),
     redeem_points: data.redeemPoints ?? data.redeem_points ?? undefined,
   };
 }
@@ -24,7 +31,7 @@ export function toApiAgencyRentalPayload(data: Record<string, unknown>): Record<
   const deposit = data.requestedDeposit ?? data.initialPaymentAmount ?? data.initial_payment_amount;
   return {
     client_name: data.clientName ?? data.client_name,
-    client_phone: data.clientPhone ?? data.client_phone,
+    client_phone: clientPhoneE164(data.clientPhone ?? data.client_phone),
     client_email: data.clientEmail ?? data.client_email ?? null,
     cni_number: data.cniNumber ?? data.cni_number ?? null,
     vehicle_id: data.vehicleId ?? data.vehicle_id,

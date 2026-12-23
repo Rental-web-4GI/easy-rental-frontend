@@ -7,7 +7,7 @@ import {
   Zap, BarChart3, Clock, Globe2,
   Download, Edit3, Save, X, Lock, Loader2
 } from 'lucide-react';
-import { authService } from '@pwa-easy-rental/shared-services';
+import { authService, formatPhone } from '@pwa-easy-rental/shared-services';
 
 interface ProfileViewProps {
   userData: any;
@@ -259,7 +259,7 @@ export const ProfileView = ({ userData, orgData, onUpdate, t }: ProfileViewProps
           <section className="bg-slate-50 dark:bg-slate-900 rounded-[2.5rem] p-8 border border-slate-100 dark:border-slate-800">
              <SectionTitle icon={<Globe2 />} title={t.profile.publicContact} />
              <div className="mt-4 space-y-3">
-                <p className="text-sm font-bold dark:text-white">{orgData.phone}</p>
+                <p className="text-sm font-bold dark:text-white">{formatPhone(orgData.phone)}</p>
                 <p className="text-sm font-bold text-[#0528d6]">{orgData.email}</p>
              </div>
           </section>

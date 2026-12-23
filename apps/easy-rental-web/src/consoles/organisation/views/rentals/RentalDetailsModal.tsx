@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { X, User, Phone, Banknote, Loader2, Clock, Store, AlertTriangle, Car } from 'lucide-react';
 import { Portal } from '../../components/Portal';
-import { rentalService } from '@pwa-easy-rental/shared-services';
+import { rentalService, formatPhone } from '@pwa-easy-rental/shared-services';
 
 export const RentalDetailsModal = ({ rentalId, onClose, t }: any) => {
   const [data, setData] = useState<any>(null);
@@ -107,7 +107,7 @@ export const RentalDetailsModal = ({ rentalId, onClose, t }: any) => {
                 <section className="p-7 bg-slate-50 dark:bg-slate-900/50 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 space-y-4">
                     <h4 className="text-[11px] font-black uppercase text-[#0528d6] italic border-b dark:border-slate-800 pb-2 flex items-center gap-2"><User size={14}/> {t.table.customer}</h4>
                     <DataRow label={t.auth.lastname} value={rental.clientName} />
-                    <DataRow label={t.agencies.card.phone} value={rental.clientPhone} icon={<Phone size={10}/>} />
+                    <DataRow label={t.agencies.card.phone} value={formatPhone(rental.clientPhone)} icon={<Phone size={10}/>} />
                     <DataRow label={t.onboarding.form.legal} value={rental.cniNumber || 'N/A'} mono />
                 </section>
 
@@ -150,7 +150,7 @@ export const RentalDetailsModal = ({ rentalId, onClose, t }: any) => {
                         {driver ? (
                             <>
                                 <h4 className="text-xl md:text-2xl font-black italic uppercase text-slate-800 dark:text-white leading-none">{driver.firstname} {driver.lastname}</h4>
-                                <p className="mt-3 text-xs md:text-sm font-bold text-slate-400 italic flex items-center gap-2"><Phone size={12}/> {driver.tel}</p>
+                                <p className="mt-3 text-xs md:text-sm font-bold text-slate-400 italic flex items-center gap-2"><Phone size={12}/> {formatPhone(driver.tel)}</p>
                             </>
                         ) : <p className="text-xs md:text-sm font-black text-slate-500 uppercase italic">{t.staff.noPoste}</p>}
                     </div>

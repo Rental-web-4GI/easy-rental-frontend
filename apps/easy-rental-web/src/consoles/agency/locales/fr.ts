@@ -64,7 +64,7 @@ export const fr = {
     needVehicle: "Sélectionnez un véhicule",
     needPricing: "Tarif non configuré pour ce véhicule (jour/heure/mois)",
     needClientName: "Nom du client requis",
-    needPhone: "Téléphone valide requis (9 chiffres, commence par 6)",
+    needPhone: "Téléphone du client requis",
     needDriver: "Chauffeur obligatoire",
     driverOptional: "Facultatif",
     needDates: "La date de fin doit être après le départ",

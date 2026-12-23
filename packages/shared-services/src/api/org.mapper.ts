@@ -1,3 +1,4 @@
+import { normalizePhone } from '../utils/phone';
 /** Maps API snake_case organization payloads to camelCase for UI. */
 export function normalizeOrganization(raw: Record<string, unknown> | null | undefined) {
   if (!raw) return null;
@@ -53,7 +54,8 @@ export function toApiOrgPayload(data: Record<string, unknown>): Record<string, u
     city: data.city,
     postal_code: pick('postalCode', 'postal_code'),
     region: data.region,
-    phone: data.phone,
+    // E.164 si le numéro est valide ; sinon envoyé tel quel (le backend tranche, ancienne valeur tolérée).
+    phone: data.phone ? normalizePhone(String(data.phone), 'CM') ?? data.phone : data.phone,
     email: data.email,
     website: data.website,
     timezone: data.timezone,

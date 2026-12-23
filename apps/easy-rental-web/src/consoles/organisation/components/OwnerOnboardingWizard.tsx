@@ -9,6 +9,13 @@ import {
   ownerOnboardingService,
   OWNER_ONBOARDING_STEPS,
   resolveYowyobPortalUrl,
+  PHONE_ERRORS,
+  PHONE_HINTS,
+  PHONE_PLACEHOLDER,
+  cleanPhoneInput,
+  formatPhone,
+  normalizePhone,
+  validatePhone,
 } from '@pwa-easy-rental/shared-services';
 import type { OwnerOnboardingStatus, OwnerOnboardingStep } from '@pwa-easy-rental/shared-services';
 import { AuthInput } from './AuthInput';
@@ -37,22 +44,6 @@ const formatDate = (iso: string | null): string | null => {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
   return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-};
-
-/** Normalise la saisie vers le format international (+2376XXXXXXXX pour un mobile camerounais). */
-const normalizePhone = (raw: string): string => {
-  const compact = raw.replace(/[\s().-]/g, '');
-  if (compact.startsWith('+')) return `+${compact.slice(1).replace(/\D/g, '')}`;
-  if (compact.startsWith('00')) return `+${compact.slice(2).replace(/\D/g, '')}`;
-  const digits = compact.replace(/\D/g, '');
-  if (/^6\d{8}$/.test(digits)) return `+237${digits}`;
-  if (/^2376\d{8}$/.test(digits)) return `+${digits}`;
-  return digits ? `+${digits}` : '';
-};
-
-const isValidPhone = (phone: string): boolean => {
-  if (phone.startsWith('+237')) return /^\+2376\d{8}$/.test(phone);
-  return /^\+\d{8,15}$/.test(phone);
 };
 
 /** Compte à rebours pour les boutons « renvoyer le code ». */
@@ -202,7 +193,7 @@ const PhoneStep = ({ headingRef, onStatus, codePending }: StepProps) => {
       setSentTo(target);
       cooldown.start();
       const minutes = Math.max(1, Math.round(res.data.expires_in_seconds / 60));
-      setInfo(`Code envoyé par SMS au ${target}. Il est valable ${minutes} minute${minutes > 1 ? 's' : ''}.`);
+      setInfo(`Code envoyé par SMS au ${formatPhone(target)}. Il est valable ${minutes} minute${minutes > 1 ? 's' : ''}.`);
       return;
     }
     if (res.status === 429) cooldown.start();
@@ -211,9 +202,11 @@ const PhoneStep = ({ headingRef, onStatus, codePending }: StepProps) => {
 
   const handlePhoneSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const normalized = normalizePhone(phone);
-    if (!isValidPhone(normalized)) {
-      setError('Numéro invalide. Saisissez un mobile au format +2376XXXXXXXX (ou 6XXXXXXXX).');
+    // Le code part par SMS : seul un mobile camerounais est accepté, envoyé en E.164 (+2376XXXXXXXX).
+    const invalid = validatePhone(phone, 'MOBILE_CM');
+    const normalized = normalizePhone(phone, 'MOBILE_CM');
+    if (invalid || !normalized) {
+      setError(invalid ?? PHONE_ERRORS.mobilePrefix);
       return;
     }
     requestCode(normalized);
@@ -245,16 +238,16 @@ const PhoneStep = ({ headingRef, onStatus, codePending }: StepProps) => {
             label="Numéro de mobile"
             icon={<Phone />}
             type="tel"
-            placeholder="+237 6XX XX XX XX"
+            placeholder={PHONE_PLACEHOLDER}
             autoComplete="tel"
             inputMode="tel"
             required
             describedBy={phoneHelpId}
             value={phone}
-            onChange={setPhone}
+            onChange={(v: string) => setPhone(cleanPhoneInput(v))}
           />
           <p id={phoneHelpId} className="text-xs text-slate-500 dark:text-slate-400 ml-1">
-            Format international. Un numéro camerounais à 9 chiffres (6XXXXXXXX) est complété automatiquement en +237.
+            {PHONE_HINTS.MOBILE_CM}
           </p>
           <ErrorBox message={error} />
           <div className="flex justify-end pt-2">

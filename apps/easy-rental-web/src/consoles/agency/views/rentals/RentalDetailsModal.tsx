@@ -9,6 +9,7 @@ import { Portal } from '../../components/Portal';
 import {
   rentalService, inspectionService, trackingService, resolveMediaDisplayUrl,
   type Inspection, type InspectionComparison, type TrackingSummary,
+  formatPhone,
 } from '@pwa-easy-rental/shared-services';
 import { InspectionForm } from './inspection/InspectionForm';
 import { CautionSettlementForm } from './inspection/CautionSettlementForm';
@@ -188,7 +189,7 @@ export const RentalDetailsModal = ({ rentalId, onClose, onValidated, t, initialT
                   <section className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-[2rem] border border-slate-100 dark:border-slate-800 space-y-3">
                     <h4 className="text-[11px] font-black uppercase text-[#0528d6] italic border-b dark:border-slate-800 pb-2 flex items-center gap-2"><User size={14} /> {t.rentalDetails?.customer || 'Client'}</h4>
                     <DataRow label={t.rentalDetails?.name || 'Nom'} value={rental.clientName} />
-                    <DataRow label={t.rentalDetails?.contact || 'Contact'} value={rental.clientPhone} icon={<Phone size={10} />} />
+                    <DataRow label={t.rentalDetails?.contact || 'Contact'} value={formatPhone(rental.clientPhone)} icon={<Phone size={10} />} />
                     <DataRow label="ID / CNI" value={rental.cniNumber || 'N/A'} mono />
                   </section>
                   <section className="p-6 bg-slate-50 dark:bg-slate-900/50 rounded-[2rem] border border-slate-100 dark:border-slate-800 space-y-3">

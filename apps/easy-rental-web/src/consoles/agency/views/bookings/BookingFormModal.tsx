@@ -9,8 +9,11 @@ import {
   driverService,
   getPricingRate,
   hasPricingForType,
-  isValidCmMobile,
-  normalizeCmPhone,
+  PHONE_HINTS,
+  PHONE_PLACEHOLDER,
+  cleanPhoneInput,
+  normalizePhone,
+  validatePhone,
   resolveMediaDisplayUrl,
   resolvePricingRates,
   vehicleService,
@@ -162,7 +165,11 @@ export const BookingFormModal = ({
       add('vehicle-pricing', t.booking?.needPricing ?? 'Tarif véhicule non configuré');
     }
     if (!form.clientName?.trim()) add('client-name', t.booking?.needClientName ?? 'Nom client');
-    if (!isValidCmMobile(form.clientPhone)) add('phone', t.booking?.needPhone ?? 'Téléphone invalide');
+    // Téléphone client : camerounais ou étranger (aucun SMS ni paiement n'en dépend).
+    const phoneError = validatePhone(form.clientPhone, 'ANY');
+    if (phoneError) {
+      add('phone', form.clientPhone.trim() ? `${t.agencies?.modal?.phone ?? 'Téléphone'} : ${phoneError}` : t.booking?.needPhone ?? phoneError);
+    }
     if (isDriverRequired && !form.driverId) add('driver', t.booking?.needDriver ?? 'Chauffeur obligatoire');
     if (isDriverRequired && !driversLoading && availableDrivers.length === 0) {
       add('no-drivers', t.booking?.noDriversAvailable ?? 'Aucun chauffeur disponible sur cette période');
@@ -208,7 +215,7 @@ export const BookingFormModal = ({
             if (!canSubmit) return;
             onSubmit({
               ...form,
-              clientPhone: normalizeCmPhone(form.clientPhone),
+              clientPhone: normalizePhone(form.clientPhone, 'ANY') ?? form.clientPhone,
               requestedDeposit: quote?.requestedDeposit ?? 0,
             });
           }}
@@ -410,12 +417,14 @@ export const BookingFormModal = ({
                     <Input
                       label={t.agencies.modal.phone}
                       value={form.clientPhone}
-                      onChange={(v: string) => setForm({ ...form, clientPhone: normalizeCmPhone(v) })}
+                      onChange={(v: string) => setForm({ ...form, clientPhone: cleanPhoneInput(v) })}
                       required
+                      type="tel"
                       icon={<Phone size={14} />}
-                      maxLength={9}
-                      inputMode="numeric"
-                      hint={!form.clientPhone || isValidCmMobile(form.clientPhone) ? undefined : t.booking?.needPhone}
+                      inputMode="tel"
+                      placeholder={PHONE_PLACEHOLDER}
+                      help={PHONE_HINTS.ANY}
+                      hint={form.clientPhone ? validatePhone(form.clientPhone, 'ANY') ?? undefined : undefined}
                     />
                     <Input
                       label={t.onboarding.form.legal}
@@ -549,6 +558,8 @@ const Input = ({
   icon,
   maxLength,
   inputMode,
+  placeholder,
+  help,
   hint,
 }: any) => (
   <div className="space-y-1.5">
@@ -565,10 +576,15 @@ const Input = ({
         value={value}
         maxLength={maxLength}
         inputMode={inputMode}
+        placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
         className={`w-full ${icon ? 'pl-11' : 'px-4'} p-3 bg-slate-50 dark:bg-slate-900 border-2 border-slate-100 dark:border-slate-800 rounded-xl font-bold text-xs outline-none focus:border-[#0528d6] dark:text-white`}
       />
     </div>
-    {hint && <p className="text-[9px] font-bold text-red-500 ml-1">{hint}</p>}
+    {hint ? (
+      <p className="text-[9px] font-bold text-red-500 ml-1">{hint}</p>
+    ) : (
+      help && <p className="text-[9px] font-bold text-slate-400 ml-1">{help}</p>
+    )}
   </div>
 );

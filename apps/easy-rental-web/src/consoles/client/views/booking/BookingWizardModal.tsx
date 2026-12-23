@@ -20,9 +20,13 @@ import {
   rentalService,
   driverService,
   loyaltyService,
-  normalizeCmPhone,
-  isValidCmMobile,
-  CM_PHONE_HINT,
+  PHONE_HINTS,
+  PHONE_PLACEHOLDER,
+  cleanPhoneInput,
+  formatPhone,
+  normalizePhone,
+  phoneHref,
+  validatePhone,
   rentalPeriodOverlapsSchedule,
   resolveMediaDisplayUrl,
   computeRentalQuote,
@@ -88,7 +92,7 @@ export const BookingWizardModal = ({
   const [form, setForm] = useState({
     vehicleId: vehicle.id,
     driverId: '',
-    clientPhone: normalizeCmPhone(userData?.phone || ''),
+    clientPhone: formatPhone(userData?.phone),
     startDate: localISO(new Date(Date.now() + 60 * 60 * 1000)),
     endDate: localISO(new Date(Date.now() + 25 * 60 * 60 * 1000)),
     rentalType: (initialRentalType || 'DAILY') as RentalType,
@@ -128,9 +132,9 @@ export const BookingWizardModal = ({
     if (!hasPricingForType(vehicle?.pricing, form.rentalType)) {
       add('vehicle-pricing', 'Tarif véhicule non configuré pour ce mode.');
     }
-    if (!isValidCmMobile(form.clientPhone)) {
-      add('phone', `Téléphone invalide. ${CM_PHONE_HINT}`);
-    }
+    // Téléphone du locataire : camerounais ou étranger (aucun SMS ni paiement n'en dépend).
+    const phoneError = validatePhone(form.clientPhone, 'ANY');
+    if (phoneError) add('phone', `Téléphone : ${phoneError}`);
     const start = new Date(form.startDate);
     const end = new Date(form.endDate);
     const earliestAllowed = Date.now() - 60_000; // 1 min grace for form latency
@@ -193,7 +197,11 @@ export const BookingWizardModal = ({
     setError(null);
     try {
       const effectiveRedeem = useRedeem ? Math.max(0, Math.min(redeemPoints, pointsBalance)) : 0;
-      const res = await rentalService.initiateRental({ ...form, redeemPoints: effectiveRedeem });
+      const res = await rentalService.initiateRental({
+        ...form,
+        clientPhone: normalizePhone(form.clientPhone, 'ANY') ?? form.clientPhone,
+        redeemPoints: effectiveRedeem,
+      });
       if (res.ok && res.data?.isAllowed) {
         setInitRes(res.data);
         setPhase('success');
@@ -348,13 +356,15 @@ export const BookingWizardModal = ({
                     <div>
                       <label className="text-[10px] font-bold text-slate-500 uppercase">Votre téléphone</label>
                       <input
-                        inputMode="numeric"
-                        maxLength={9}
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
                         value={form.clientPhone}
-                        onChange={(e) => { setForm({ ...form, clientPhone: normalizeCmPhone(e.target.value) }); setError(null); }}
-                        placeholder="678123456"
+                        onChange={(e) => { setForm({ ...form, clientPhone: cleanPhoneInput(e.target.value) }); setError(null); }}
+                        placeholder={PHONE_PLACEHOLDER}
                         className="w-full mt-1.5 p-3 bg-slate-50 border-2 border-slate-100 rounded-xl text-sm outline-none focus:border-[#0528d6] dark:text-white dark:bg-slate-900"
                       />
+                      <p className="text-[10px] text-slate-400 mt-1 ml-1">{PHONE_HINTS.ANY}</p>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -532,7 +542,7 @@ export const BookingWizardModal = ({
                     <div className="flex flex-wrap gap-3">
                       {contactAgency.phone && (
                         <a
-                          href={`tel:${contactAgency.phone}`}
+                          href={phoneHref(contactAgency.phone)}
                           className="flex items-center gap-2 px-4 py-2.5 bg-[#0528d6] text-white rounded-xl text-sm font-semibold"
                         >
                           <Phone size={16} /> Appeler

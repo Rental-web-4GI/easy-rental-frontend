@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { X, Loader2, MapPin, Clock, ShieldCheck, Globe, Target, BarChart3, Zap } from 'lucide-react';
 import { Portal } from '../../components/Portal';
-import { agencyService, statsService, formatGeofenceRadius, resolveAgencyContact, orgService } from '@pwa-easy-rental/shared-services';
+import { agencyService, statsService, formatGeofenceRadius, resolveAgencyContact, orgService, formatPhone } from '@pwa-easy-rental/shared-services';
 
 export const AgencyDetailsModal = ({ agencyId, onClose, t, userData }: any) => {
   const [data, setData] = useState<any>(null);
@@ -79,7 +79,7 @@ export const AgencyDetailsModal = ({ agencyId, onClose, t, userData }: any) => {
                         )}
                         <DataRow label={t.onboarding.form.address} value={contact.address} />
                         <DataRow label={t.onboarding.form.email} value={contact.email} />
-                        <DataRow label={t.onboarding.form.phone} value={contact.phone} />
+                        <DataRow label={t.onboarding.form.phone} value={formatPhone(contact.phone)} />
                         <div className="pt-6 grid grid-cols-2 gap-4">
                             <DataRow label="Latitude" value={data.latitude} mono />
                             <DataRow label="Longitude" value={data.longitude} mono />

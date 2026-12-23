@@ -1,5 +1,5 @@
 /** Maps API snake_case agency payloads to camelCase for UI. */
-import { normalizeCmPhone } from '../utils/phone';
+import { formatPhone, normalizePhone } from '../utils/phone';
 import { dedupeById } from '../utils/dedupe';
 
 export function normalizeAgency(raw: Record<string, unknown> | null | undefined) {
@@ -86,7 +86,8 @@ export function toApiAgencyPayload(data: Record<string, unknown>): Record<string
     country: data.country ?? 'CM',
     postal_code: data.postalCode ?? data.postal_code ?? null,
     region: data.region ?? null,
-    phone: data.phone ?? null,
+    // E.164 si le numéro est valide ; sinon envoyé tel quel (le backend tranche, ancienne valeur tolérée).
+    phone: data.phone ? normalizePhone(String(data.phone), 'CM') ?? data.phone : null,
     email: data.email ?? null,
     manager_id: data.managerId ?? data.manager_id ?? null,
     latitude: data.latitude ?? null,
@@ -133,7 +134,7 @@ export function buildAgencyFormInitialData(
   const normalized = normalizeAgency(agency as Record<string, unknown>);
   return {
     ...normalized,
-    phone: normalizeCmPhone(String(normalized?.phone ?? '')),
+    phone: formatPhone(String(normalized?.phone ?? '')),
     geofenceRadius: geofenceMetersToKm(normalized?.geofenceRadius),
   };
 }

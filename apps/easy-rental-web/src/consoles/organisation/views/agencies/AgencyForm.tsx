@@ -4,18 +4,24 @@ import React, { useState, useEffect } from 'react';
 import { X, Loader2, Clock, Globe, MapPin, Phone, Mail, Percent, Crosshair } from 'lucide-react';
 import { Portal } from '@/consoles/organisation/components/Portal';
 import { LogoUpload } from '@/consoles/organisation/components/LogoUpload';
-import { CM_PHONE_HINT, isValidCmMobile, normalizeCmPhone } from '@pwa-easy-rental/shared-services';
+import {
+  PHONE_HINTS, PHONE_PLACEHOLDER, cleanPhoneInput, formatPhone, normalizePhone, validatePhone,
+} from '@pwa-easy-rental/shared-services';
 
 export const AgencyForm = ({ editingAgency, initialData, orgData, onSubmit, onClose, modalLoading, formError, t }: any) => {
   const [formData, setFormData] = useState(initialData);
   const [startHour, setStartHour] = useState('08:00');
   const [endHour, setEndHour] = useState('18:00');
   const [phoneError, setPhoneError] = useState<string | null>(null);
+  // Numéro tel qu'affiché à l'ouverture : une ancienne valeur non modifiée ne bloque pas l'enregistrement.
+  const [initialPhone, setInitialPhone] = useState('');
 
   useEffect(() => {
+    const displayed = formatPhone(String(initialData?.phone ?? ''));
+    setInitialPhone(displayed);
     setFormData({
       ...initialData,
-      phone: normalizeCmPhone(String(initialData?.phone ?? '')),
+      phone: displayed,
     });
     if (initialData.workingHours && initialData.workingHours.includes('-')) {
       const [start, end] = initialData.workingHours.split('-');
@@ -26,11 +32,15 @@ export const AgencyForm = ({ editingAgency, initialData, orgData, onSubmit, onCl
 
   const handleLocalSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const phone = normalizeCmPhone(formData.phone ?? '');
-    if (!isValidCmMobile(phone)) {
-      setPhoneError(t.agencies?.modal?.phoneInvalid ?? CM_PHONE_HINT);
+    // Téléphone d'agence : mobile ou fixe camerounais, envoyé en E.164.
+    const rawPhone = String(formData.phone ?? '');
+    const unchangedLegacy = Boolean(editingAgency) && rawPhone === initialPhone && rawPhone.trim() !== '';
+    const error = validatePhone(rawPhone, 'CM');
+    if (error && !unchangedLegacy) {
+      setPhoneError(error);
       return;
     }
+    const phone = normalizePhone(rawPhone, 'CM') ?? String(initialData?.phone ?? '');
     setPhoneError(null);
     const finalWorkingHours = formData.is24Hours ? '00:00-23:59' : `${startHour}-${endHour}`;
     onSubmit({ ...formData, phone, workingHours: finalWorkingHours });
@@ -83,14 +93,14 @@ export const AgencyForm = ({ editingAgency, initialData, orgData, onSubmit, onCl
                       value={formData.phone}
                       onChange={(v: string) => {
                         setPhoneError(null);
-                        setFormData({ ...formData, phone: normalizeCmPhone(v) });
+                        setFormData({ ...formData, phone: cleanPhoneInput(v) });
                       }}
                       required
+                      type="tel"
                       icon={<Phone size={14} />}
-                      inputMode="numeric"
-                      maxLength={9}
-                      placeholder="678123456"
-                      hint={t.agencies?.modal?.phoneHint ?? CM_PHONE_HINT}
+                      inputMode="tel"
+                      placeholder={PHONE_PLACEHOLDER}
+                      hint={PHONE_HINTS.CM}
                       error={phoneError}
                     />
                 </div>

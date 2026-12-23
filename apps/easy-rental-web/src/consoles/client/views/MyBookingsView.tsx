@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Clock, Bell, Loader2, Calendar, CreditCard, ChevronRight, X, MapPin, Car, Phone, Mail, Shield, UserIcon, Store } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr as frLocale, enUS } from 'date-fns/locale';
-import { rentalService, markFirstUsageDone, resolveMediaDisplayUrl } from '@pwa-easy-rental/shared-services';
+import { rentalService, markFirstUsageDone, resolveMediaDisplayUrl, formatPhone, phoneHref } from '@pwa-easy-rental/shared-services';
 import { ReviewModal } from './ReviewModal';
 import { useClientI18n } from '../hooks/useClientI18n';
 
@@ -436,7 +436,7 @@ const TripDetailPanel = ({ data, onClose, t, dateLocale }: { data: any; onClose:
               </p>
               <div className="flex gap-2">
                 {agency.phone && (
-                  <a href={`tel:${agency.phone}`} className="p-2 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-blue-600 transition-colors" title="Appeler">
+                  <a href={phoneHref(agency.phone)} className="p-2 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-blue-600 transition-colors" title="Appeler">
                     <Phone size={14} />
                   </a>
                 )}
@@ -473,7 +473,7 @@ const TripDetailPanel = ({ data, onClose, t, dateLocale }: { data: any; onClose:
                 <p className="text-sm font-black text-slate-900 dark:text-white">{driver?.firstname} {driver?.lastname}</p>
                 {driver?.tel && (
                   <p className="text-[10px] text-slate-500 font-bold flex items-center gap-1">
-                    <Phone size={11}/> {driver.tel}
+                    <Phone size={11}/> {formatPhone(driver.tel)}
                   </p>
                 )}
               </div>
@@ -493,7 +493,7 @@ const TripDetailPanel = ({ data, onClose, t, dateLocale }: { data: any; onClose:
               </div>
               <div>
                 <p className="text-sm font-black text-slate-900 dark:text-white">{rental.clientName}</p>
-                {rental.clientPhone && <p className="text-[10px] text-slate-500 font-bold">{rental.clientPhone}</p>}
+                {rental.clientPhone && <p className="text-[10px] text-slate-500 font-bold">{formatPhone(rental.clientPhone)}</p>}
               </div>
             </div>
           </section>

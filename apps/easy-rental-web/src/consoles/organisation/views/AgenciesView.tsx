@@ -2,7 +2,7 @@
 'use client';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Store, Plus, Search, Loader2, ChevronLeft, ChevronRight, LayoutGrid, ShieldCheck } from 'lucide-react';
-import { agencyService, orgService, buildAgencyFormInitialData, normalizeCmPhone } from '@pwa-easy-rental/shared-services';
+import { agencyService, orgService, buildAgencyFormInitialData } from '@pwa-easy-rental/shared-services';
 import { StatCard } from '../components/StatCard';
 import { AgencyCard } from './agencies/AgencyCard';
 import { AgencyForm } from './agencies/AgencyForm';
@@ -60,7 +60,8 @@ export const AgenciesView = ({ orgData, setCurrentView, t }: any) => {
     const payload = {
       ...finalData,
       email: finalData.email?.trim().toLowerCase(),
-      phone: normalizeCmPhone(String(finalData.phone ?? '')),
+      // Déjà normalisé en E.164 par AgencyForm (une ancienne valeur non modifiée est renvoyée telle quelle).
+      phone: String(finalData.phone ?? '').trim(),
     };
     try {
       const res = selectedAgency
