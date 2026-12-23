@@ -150,12 +150,6 @@ const ReservationDetail = ({ data, onClose, onCancel, cancelling }: any) => {
             </div>
           </div>
         )}
-        {vehicle?.vinNumber && (
-          <div className="px-6 pb-4">
-            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">VIN</p>
-            <p className="text-xs font-black text-slate-900 mt-1">{vehicle.vinNumber}</p>
-          </div>
-        )}
       </div>
 
       <div className="p-8 space-y-10">

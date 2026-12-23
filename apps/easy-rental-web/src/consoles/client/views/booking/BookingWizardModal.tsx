@@ -100,8 +100,15 @@ export const BookingWizardModal = ({
     clientPhone: formatPhone(userData?.phone),
     startDate: localISO(new Date(Date.now() + 60 * 60 * 1000)),
     endDate: localISO(new Date(Date.now() + 25 * 60 * 60 * 1000)),
-    rentalType: (initialRentalType || 'DAILY') as RentalType,
+    rentalType: (hasPricingForType(vehicle?.pricing, initialRentalType || 'DAILY')
+      ? initialRentalType || 'DAILY'
+      : 'DAILY') as RentalType,
   });
+
+  // Modes proposés : seulement ceux pour lesquels le véhicule a un prix (heure et mois sont facultatifs).
+  const offeredTypes = (['DAILY', 'HOURLY', 'MONTHLY'] as const).filter(
+    (type) => type === form.rentalType || hasPricingForType(vehicle?.pricing, type)
+  );
 
   // Profil chargé après l'ouverture : préremplir le téléphone s'il n'a pas encore été saisi.
   const profilePhone = userData?.phone;
@@ -324,10 +331,11 @@ export const BookingWizardModal = ({
                     </div>
 
                     <div className="flex bg-slate-100 dark:bg-slate-900 p-1 rounded-xl">
-                      {(['DAILY', 'HOURLY', 'MONTHLY'] as const).map((type) => (
+                      {offeredTypes.map((type) => (
                         <button
                           key={type}
                           type="button"
+                          aria-pressed={form.rentalType === type}
                           onClick={() => setForm({ ...form, rentalType: type })}
                           className={`flex-1 py-2 rounded-lg text-xs font-bold uppercase transition-all ${
                             form.rentalType === type ? 'bg-[#0528d6] text-white' : 'text-slate-400'

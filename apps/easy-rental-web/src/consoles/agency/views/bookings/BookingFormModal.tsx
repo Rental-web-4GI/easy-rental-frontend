@@ -327,18 +327,25 @@ export const BookingFormModal = ({
                   <Car size={14} /> 1. {t.vehicles.title || 'Ressources'}
                 </h4>
                 <div className="flex bg-slate-100 dark:bg-slate-900 p-1 rounded-xl">
-                  {(['DAILY', 'HOURLY', 'MONTHLY'] as const).map((type) => (
-                    <button
-                      key={type}
-                      type="button"
-                      onClick={() => setForm({ ...form, rentalType: type })}
-                      className={`flex-1 py-2 rounded-lg text-xs font-black uppercase italic transition-all ${
-                        form.rentalType === type ? 'bg-[#0528d6] text-white shadow-md' : 'text-slate-400'
-                      }`}
-                    >
-                      {rentalTypeLabel(type)}
-                    </button>
-                  ))}
+                  {(['DAILY', 'HOURLY', 'MONTHLY'] as const).map((type) => {
+                    // Prix à l'heure / au mois facultatifs : mode indisponible si le véhicule choisi n'en a pas.
+                    const unpriced = Boolean(selectedVehicle) && !hasPricingForType(selectedVehicle?.pricing, type);
+                    return (
+                      <button
+                        key={type}
+                        type="button"
+                        aria-pressed={form.rentalType === type}
+                        disabled={unpriced && form.rentalType !== type}
+                        title={unpriced ? 'Ce véhicule n\'a pas de prix pour ce mode' : undefined}
+                        onClick={() => setForm({ ...form, rentalType: type })}
+                        className={`flex-1 py-2 rounded-lg text-xs font-black uppercase italic transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
+                          form.rentalType === type ? 'bg-[#0528d6] text-white shadow-md' : 'text-slate-500'
+                        }`}
+                      >
+                        {rentalTypeLabel(type)}
+                      </button>
+                    );
+                  })}
                 </div>
                 <div className="relative">
                   <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
@@ -373,7 +380,17 @@ export const BookingFormModal = ({
                     >
                       <button
                         type="button"
-                        onClick={() => setForm({ ...form, vehicleId: v.id })}
+                        onClick={() =>
+                          setForm({
+                            ...form,
+                            vehicleId: v.id,
+                            // Mode sans prix pour ce véhicule (heure, mois) → retour à la journée.
+                            rentalType:
+                              hasPricingForType(v.pricing, form.rentalType) || !hasPricingForType(v.pricing, 'DAILY')
+                                ? form.rentalType
+                                : 'DAILY',
+                          })
+                        }
                         className="flex items-center gap-3 flex-1 text-left"
                       >
                         <div className="size-10 bg-slate-200 dark:bg-slate-700 rounded-lg overflow-hidden shrink-0">
