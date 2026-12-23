@@ -17,6 +17,7 @@ import { VehiclesView } from '../views/VehiclesView';
 import { VehicleCategoriesView } from '../views/VehicleCategoriesView';
 import { SubscriptionView } from '../views/SubscriptionView';
 import { ProfileView } from '../views/ProfileView';
+import { OrganizationSettingsView } from '../views/OrganizationSettingsView';
 import { NotificationsView } from '../views/NotificationsView';
 import { OnboardingStepper } from '../components/OnboardingStepper';
 import { OwnerOnboardingWizard } from '../components/OwnerOnboardingWizard';
@@ -358,12 +359,13 @@ export default function OrganisationDashboard() {
               <UpgradeToCompanyView />
             )}
 
-            {currentView === 'AGENCIES' && <AgenciesView orgData={orgData} setCurrentView={setCurrentView} t={t} />}
+            {currentView === 'AGENCIES' && <AgenciesView orgData={orgData} userData={userData} setCurrentView={setCurrentView} t={t} />}
             {currentView === 'ROLES' && <RolesView orgData={orgData} t={t} />}
             {currentView === 'STAFF' && <StaffView orgData={orgData} t={t} />}
             {currentView === 'CATEGORIES' && <VehicleCategoriesView orgData={orgData} t={t} />}
             {currentView === 'SUBSCRIPTION' && <SubscriptionView orgData={orgData} t={t} />}
-            {currentView === 'PROFILE' && <ProfileView orgData={orgData} userData={userData} onUpdate={fetchProfile} t={t} />}
+            {currentView === 'PROFILE' && <ProfileView orgData={orgData} userData={userData} onUpdate={fetchProfile} onOpenSettings={() => setCurrentView('SETTINGS')} t={t} />}
+            {currentView === 'SETTINGS' && <OrganizationSettingsView key={orgData?.id} orgData={orgData} onSaved={fetchProfile} t={t} />}
             {currentView === 'NOTIFICATIONS' && <NotificationsView orgId={orgData?.id} t={t} />}
           </div>
         </div>

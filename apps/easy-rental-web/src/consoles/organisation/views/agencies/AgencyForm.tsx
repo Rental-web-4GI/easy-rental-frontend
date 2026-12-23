@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { X, Loader2, Clock, Globe, MapPin, Phone, Mail, Percent, Crosshair, LocateFixed, MapPinOff } from 'lucide-react';
 import { Portal } from '@/consoles/organisation/components/Portal';
@@ -26,13 +26,27 @@ const LocationPicker = dynamic(
 
 type GeoMessage = { kind: 'info' | 'error'; text: string } | null;
 
+/** Heures d'ouverture « 08:00-18:00 » → [début, fin], avec les valeurs par défaut. */
+function splitWorkingHours(value: unknown): [string, string] {
+  if (typeof value === 'string' && value.includes('-')) {
+    const [start, end] = value.split('-');
+    return [start || '08:00', end || '18:00'];
+  }
+  return ['08:00', '18:00'];
+}
+
+/**
+ * Formulaire agence. L'état est initialisé UNE fois, à l'ouverture, depuis `initialData` : le parent
+ * remonte le composant (prop `key`) quand on change d'agence. Un rafraîchissement de la liste pendant la
+ * saisie ne réinitialise donc plus le formulaire.
+ */
 export const AgencyForm = ({ editingAgency, initialData, orgData, onSubmit, onClose, modalLoading, formError, t }: any) => {
-  const [formData, setFormData] = useState(initialData);
-  const [startHour, setStartHour] = useState('08:00');
-  const [endHour, setEndHour] = useState('18:00');
-  const [phoneError, setPhoneError] = useState<string | null>(null);
   // Numéro tel qu'affiché à l'ouverture : une ancienne valeur non modifiée ne bloque pas l'enregistrement.
-  const [initialPhone, setInitialPhone] = useState('');
+  const [initialPhone] = useState(() => formatPhone(String(initialData?.phone ?? '')));
+  const [formData, setFormData] = useState(() => ({ ...initialData, phone: initialPhone }));
+  const [startHour, setStartHour] = useState(() => splitWorkingHours(initialData?.workingHours)[0]);
+  const [endHour, setEndHour] = useState(() => splitWorkingHours(initialData?.workingHours)[1]);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [geoMessage, setGeoMessage] = useState<GeoMessage>(null);
   // Centre courant de la carte, pour placer l'épingle au clavier.
@@ -87,20 +101,6 @@ export const AgencyForm = ({ editingAgency, initialData, orgData, onSubmit, onCl
     setPosition(null);
   };
 
-  useEffect(() => {
-    const displayed = formatPhone(String(initialData?.phone ?? ''));
-    setInitialPhone(displayed);
-    setFormData({
-      ...initialData,
-      phone: displayed,
-    });
-    if (initialData.workingHours && initialData.workingHours.includes('-')) {
-      const [start, end] = initialData.workingHours.split('-');
-      setStartHour(start);
-      setEndHour(end);
-    }
-  }, [initialData]);
-
   const handleLocalSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     // Téléphone d'agence : mobile ou fixe camerounais, envoyé en E.164.
@@ -127,6 +127,8 @@ export const AgencyForm = ({ editingAgency, initialData, orgData, onSubmit, onCl
       depositPercentage: deposit,
       latitude: position?.latitude ?? null,
       longitude: position?.longitude ?? null,
+      // Position enregistrée retirée : effacement explicite (sinon null = « non modifiée » côté serveur).
+      clearLocation: !position && hadSavedPosition,
     });
   };
 
@@ -161,8 +163,8 @@ export const AgencyForm = ({ editingAgency, initialData, orgData, onSubmit, onCl
                     />
                 </div>
                 <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
-                    <FormInput label={t.agencies.modal.name} value={formData.name} onChange={(v: any) => setFormData({...formData, name: v})} required placeholder={t.agencies.modal.namePlaceholder} />
-                    <FormInput label={t.agencies.modal.city} value={formData.city} onChange={(v: any) => setFormData({...formData, city: v})} required placeholder={t.agencies.modal.cityPlaceholder} />
+                    <FormInput label={t.agencies.modal.name} value={formData.name ?? ''} onChange={(v: any) => setFormData({...formData, name: v})} required maxLength={255} placeholder={t.agencies.modal.namePlaceholder} />
+                    <FormInput label={t.agencies.modal.city} value={formData.city ?? ''} onChange={(v: any) => setFormData({...formData, city: v})} required maxLength={100} placeholder={t.agencies.modal.cityPlaceholder} />
                     <FormInput
                       label={t.agencies.modal.email}
                       type="email"
@@ -171,6 +173,8 @@ export const AgencyForm = ({ editingAgency, initialData, orgData, onSubmit, onCl
                       icon={<Mail size={14}/>}
                       placeholder={orgData?.email || t.agencies.modal.emailPlaceholder}
                       hint={t.agencies.modal.emailHint}
+                      autoComplete="email"
+                      maxLength={255}
                     />
                     <FormInput
                       label={t.agencies.modal.phone}
@@ -184,8 +188,9 @@ export const AgencyForm = ({ editingAgency, initialData, orgData, onSubmit, onCl
                       icon={<Phone size={14} />}
                       inputMode="tel"
                       placeholder={PHONE_PLACEHOLDER}
-                      hint={PHONE_HINTS.CM}
+                      hint={!editingAgency && initialPhone ? `${PHONE_HINTS.CM} Prérempli avec le numéro de l'organisation : modifiable.` : PHONE_HINTS.CM}
                       error={phoneError}
+                      autoComplete="tel"
                     />
                 </div>
             </div>
@@ -194,10 +199,10 @@ export const AgencyForm = ({ editingAgency, initialData, orgData, onSubmit, onCl
                 <h4 className="text-xs font-black text-[#0528d6] dark:text-blue-400 uppercase italic border-b dark:border-slate-800 pb-2 flex items-center gap-2 tracking-widest"><Globe size={14}/> {t.onboarding.step2Title}</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="md:col-span-2">
-                        <FormInput label={t.agencies.modal.address} value={formData.address} onChange={(v: any) => setFormData({...formData, address: v})} required icon={<MapPin size={14}/>} placeholder={t.agencies.modal.addressPlaceholder} />
+                        <FormInput label={t.agencies.modal.address} value={formData.address ?? ''} onChange={(v: any) => setFormData({...formData, address: v})} required maxLength={255} icon={<MapPin size={14}/>} placeholder={t.agencies.modal.addressPlaceholder} />
                     </div>
                     <FormInput
-                      label="Caution (% du montant de la location)"
+                      label="Caution en % du montant (facultatif)"
                       type="number"
                       min={0}
                       max={100}
@@ -265,8 +270,8 @@ export const AgencyForm = ({ editingAgency, initialData, orgData, onSubmit, onCl
                         : 'Aucune position renseignée.'}
                     </p>
                     {!position && hadSavedPosition && (
-                      <p className="text-xs font-bold text-amber-700 dark:text-amber-400 ml-1">
-                        Le retrait n'est pas encore pris en charge par le serveur : la position enregistrée sera conservée.
+                      <p className="text-xs font-bold text-amber-700 dark:text-amber-400 ml-1" role="status">
+                        La position enregistrée sera retirée à l'enregistrement.
                       </p>
                     )}
                     {geoMessage && (
@@ -284,26 +289,26 @@ export const AgencyForm = ({ editingAgency, initialData, orgData, onSubmit, onCl
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <h4 className="text-xs font-black text-slate-800 dark:text-white uppercase italic flex items-center gap-2 tracking-widest"><Clock size={16}/> {t.sidebar.status}</h4>
                     <label className="flex items-center gap-3 cursor-pointer group">
-                        <input type="checkbox" checked={formData.is24Hours} onChange={e => setFormData({...formData, is24Hours: e.target.checked})} className="size-5 rounded-lg border-slate-300 text-[#0528d6] focus:ring-[#0528d6]" />
+                        <input type="checkbox" checked={Boolean(formData.is24Hours)} onChange={e => setFormData({...formData, is24Hours: e.target.checked})} className="size-5 rounded-lg border-slate-300 text-[#0528d6] focus:ring-[#0528d6]" />
                         <span className="text-xs font-black uppercase text-slate-500 group-hover:text-[#0528d6] transition-colors italic">{t.agencies.modal.hours24}</span>
                     </label>
                 </div>
                 <div className={`grid grid-cols-1 sm:grid-cols-2 gap-6 transition-all duration-500 ${formData.is24Hours ? 'opacity-20 pointer-events-none grayscale' : 'opacity-100'}`}>
-                    <FormInput label="Heure d'ouverture" type="time" value={startHour} onChange={(v:any) => setStartHour(v)} />
-                    <FormInput label="Heure de fermeture" type="time" value={endHour} onChange={(v:any) => setEndHour(v)} />
+                    <FormInput label="Heure d'ouverture (facultatif)" type="time" value={startHour} onChange={(v:any) => setStartHour(v)} disabled={formData.is24Hours} />
+                    <FormInput label="Heure de fermeture (facultatif)" type="time" value={endHour} onChange={(v:any) => setEndHour(v)} disabled={formData.is24Hours} />
                 </div>
             </section>
           </div>
 
           <div className="px-6 md:px-10 py-7 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 flex flex-col gap-4">
             {formError && (
-              <div className="p-3 bg-red-50 dark:bg-red-900/20 border-2 border-red-100 dark:border-red-900/30 text-red-600 dark:text-red-400 text-xs font-bold rounded-xl">
+              <div role="alert" className="p-3 bg-red-50 dark:bg-red-900/20 border-2 border-red-100 dark:border-red-900/30 text-red-600 dark:text-red-400 text-xs font-bold rounded-xl">
                 {formError}
               </div>
             )}
             <div className="flex flex-col sm:flex-row gap-4">
             <button type="button" onClick={onClose} className="flex-1 py-4 text-xs font-black text-slate-400 uppercase italic hover:text-red-500 transition-colors">{t.agencies.modal.cancel}</button>
-            <button disabled={modalLoading} className="flex-[2] py-4 bg-[#0528d6] text-white rounded-2xl font-black text-xs uppercase shadow-xl shadow-blue-600/20 hover:bg-blue-700 transition-all flex items-center justify-center gap-2 italic tracking-widest">
+            <button type="submit" disabled={modalLoading} aria-busy={modalLoading || undefined} className="flex-[2] py-4 bg-[#0528d6] text-white rounded-2xl font-black text-xs uppercase shadow-xl shadow-blue-600/20 hover:bg-blue-700 transition-all flex items-center justify-center gap-2 italic tracking-widest">
               {modalLoading ? <Loader2 className="animate-spin size-4" /> : t.agencies.modal.submit}
             </button>
             </div>
@@ -329,12 +334,17 @@ const FormInput = ({
   min,
   max,
   step,
+  autoComplete,
+  disabled,
 }: any) => {
   const isEmail = type === 'email';
   const id = React.useId();
   return (
   <div className="space-y-1.5 w-full">
-    <label htmlFor={id} className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase italic ml-1 tracking-widest">{label}</label>
+    <label htmlFor={id} className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase italic ml-1 tracking-widest">
+      {label}
+      {required && <span className="sr-only"> (obligatoire)</span>}
+    </label>
     <div className="relative group">
       {icon && <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-[#0528d6] transition-colors">{icon}</div>}
       <input
@@ -350,6 +360,8 @@ const FormInput = ({
         placeholder={placeholder}
         maxLength={maxLength}
         inputMode={inputMode}
+        autoComplete={autoComplete}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
         className={`w-full ${icon ? 'pl-11' : 'px-4'} p-3.5 bg-slate-50 dark:bg-slate-900 border-2 rounded-2xl font-bold text-sm outline-none dark:text-white transition-all shadow-inner ${
           error ? 'border-red-300 focus:border-red-500' : 'border-slate-100 dark:border-slate-800 focus:border-[#0528d6]'

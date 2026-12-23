@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { Loader2, UploadCloud, CheckCircle2 } from 'lucide-react';
 import { extraService, resolveMediaDisplayUrl } from '@pwa-easy-rental/shared-services';
 
@@ -27,6 +27,7 @@ export const LogoUpload = ({
   fallbackUrl,
   fallbackHint,
 }: LogoUploadProps) => {
+  const inputId = useId();
   const [uploading, setUploading] = useState(false);
   const [localPreview, setLocalPreview] = useState<string | null>(null);
 
@@ -71,9 +72,9 @@ export const LogoUpload = ({
 
   return (
     <div className="space-y-2 group w-full">
-      <label className="text-[11px] font-bold uppercase text-slate-400 tracking-wider ml-1 italic">
+      <label htmlFor={inputId} className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider ml-1 italic">
         {label ?? t.logoupload.label}
-        {required && <span className="text-[#0528d6]"> *</span>}
+        {required && <span className="text-[#0528d6]" aria-hidden="true"> *</span>}
       </label>
       
       <div className={`
@@ -82,18 +83,22 @@ export const LogoUpload = ({
       `}>
         
         <input 
+          id={inputId}
           type="file" 
           onChange={handleFileChange} 
           accept="image/*" 
-          className="absolute inset-0 opacity-0 cursor-pointer z-20" 
+          aria-describedby={`${inputId}-hint`}
+          aria-busy={uploading || undefined}
+          className="absolute inset-0 opacity-0 cursor-pointer z-20 peer" 
           title=""
         />
+        <span className="pointer-events-none absolute inset-0 rounded-2xl peer-focus-visible:ring-4 peer-focus-visible:ring-blue-300" aria-hidden="true" />
 
         <div className="relative z-10 flex flex-col items-center justify-center w-full h-full p-4 pointer-events-none">
           {uploading ? (
             <div className="flex flex-col items-center gap-3">
               <Loader2 className="animate-spin text-[#0528d6]" size={32} />
-              <span className="text-[10px] font-black text-[#0528d6] uppercase tracking-widest">
+              <span className="text-xs font-black text-[#0528d6] uppercase tracking-widest" role="status">
                 {t.logoupload.uploading}
               </span>
             </div>
@@ -106,7 +111,7 @@ export const LogoUpload = ({
                />
                <div className="absolute bottom-0 right-0 bg-white dark:bg-slate-800 p-1.5 rounded-lg shadow-md border border-slate-100 flex items-center gap-2">
                   <CheckCircle2 className="text-green-500" size={14} />
-                  <span className="text-[9px] font-black uppercase text-slate-500">
+                  <span className="text-xs font-black uppercase text-slate-500">
                     {t.logoupload.ready}
                   </span>
                </div>
@@ -114,7 +119,7 @@ export const LogoUpload = ({
           ) : fallbackImage ? (
             <div className="relative w-full h-full flex flex-col items-center justify-center gap-2">
               <img src={fallbackImage} alt="" className="max-w-full max-h-[70%] object-contain opacity-50" />
-              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-tight">
                 {t.logoupload.clickToChoose}
               </p>
             </div>
@@ -122,10 +127,10 @@ export const LogoUpload = ({
             <>
               <UploadCloud className="text-slate-300 mb-2 transition-colors group-hover:text-[#0528d6]" size={40} />
               <div className="text-center">
-                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">
+                  <p className="text-xs font-bold text-slate-500 uppercase tracking-tight">
                     {t.logoupload.clickToChoose}
                   </p>
-                  <p className="text-[9px] text-slate-400 italic">
+                  <p id={`${inputId}-hint`} className="text-xs text-slate-500 italic">
                     {t.logoupload.hint}
                   </p>
               </div>
@@ -134,7 +139,7 @@ export const LogoUpload = ({
         </div>
       </div>
       {fallbackImage && fallbackHint && (
-        <p className="text-[9px] font-bold text-slate-400 italic ml-1">{fallbackHint}</p>
+        <p className="text-xs font-bold text-slate-500 italic ml-1">{fallbackHint}</p>
       )}
     </div>
   );

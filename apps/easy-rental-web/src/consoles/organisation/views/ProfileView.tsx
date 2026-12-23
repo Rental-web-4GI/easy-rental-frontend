@@ -13,10 +13,12 @@ interface ProfileViewProps {
   userData: any;
   orgData: any;
   onUpdate: () => void;
+  /** Ouvre « Paramètres de l'organisation » (modification du profil de l'organisation). */
+  onOpenSettings?: () => void;
   t: any;
 }
 
-export const ProfileView = ({ userData, orgData, onUpdate, t }: ProfileViewProps) => {
+export const ProfileView = ({ userData, orgData, onUpdate, onOpenSettings, t }: ProfileViewProps) => {
   const [editProfileMode, setEditProfileMode] = useState(false);
   const [editPasswordMode, setEditPasswordMode] = useState(false);
   
@@ -189,7 +191,18 @@ export const ProfileView = ({ userData, orgData, onUpdate, t }: ProfileViewProps
 
           {/* IDENTITÉ & DESCRIPTION */}
           <section className="bg-white dark:bg-[#1a1d2d] rounded-[2.5rem] p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
-            <SectionTitle icon={<Building2 />} title={t.profile.orgIdentity} />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <SectionTitle icon={<Building2 />} title={t.profile.orgIdentity} />
+              {onOpenSettings && (
+                <button
+                  type="button"
+                  onClick={onOpenSettings}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-blue-100 dark:border-blue-900/40 text-xs font-bold text-[#0528d6] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/30 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-300 transition-colors"
+                >
+                  <Edit3 size={14} aria-hidden="true" /> Modifier l’organisation
+                </button>
+              )}
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
               <DataField label={t.profile.orgName} value={orgData.name} />
               <DataField label={t.profile.website} value={orgData.website} isLink />

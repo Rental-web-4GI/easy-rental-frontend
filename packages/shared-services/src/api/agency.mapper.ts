@@ -92,6 +92,8 @@ export function toApiAgencyPayload(data: Record<string, unknown>): Record<string
     manager_id: data.managerId ?? data.manager_id ?? null,
     latitude: data.latitude ?? null,
     longitude: data.longitude ?? null,
+    // « Retirer la position » : sans ce drapeau, des coordonnées null veulent dire « non modifiées ».
+    clear_location: data.clearLocation === true ? true : undefined,
     // Plus saisi dans le formulaire agence : omis quand absent (le serveur garde la valeur, 500 m à la création).
     geofence_radius:
       data.geofenceRadius != null || data.geofence_radius != null
@@ -110,13 +112,18 @@ export function toApiAgencyPayload(data: Record<string, unknown>): Record<string
 
 /**
  * Prepare agency record for edit form (camelCase, sans rayon de geofencing).
- * Création : l'email est prérempli avec l'email de l'organisation (modifiable, facultatif).
+ * Création : l'email est prérempli avec l'email de l'organisation (modifiable, facultatif) et le
+ * téléphone avec celui de l'organisation, à défaut le mobile vérifié du propriétaire (modifiable).
  */
 export function buildAgencyFormInitialData(
   agency?: Record<string, unknown> | null,
-  org?: Record<string, unknown> | null
+  org?: Record<string, unknown> | null,
+  ownerPhone?: string | null
 ) {
   if (!agency) {
+    const defaultPhone = [org?.phone, ownerPhone]
+      .map((p) => (typeof p === 'string' ? normalizePhone(p, 'CM') : null))
+      .find((p): p is string => Boolean(p));
     return {
       name: '',
       description: '',
@@ -125,7 +132,7 @@ export function buildAgencyFormInitialData(
       country: 'Cameroun',
       postalCode: '',
       region: '',
-      phone: '',
+      phone: defaultPhone ? formatPhone(defaultPhone) : '',
       email: typeof org?.email === 'string' ? org.email : '',
       latitude: null,
       longitude: null,
