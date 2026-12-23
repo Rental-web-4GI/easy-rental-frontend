@@ -90,7 +90,7 @@ export const KernelSessionView = () => {
       setNotice(
         res.data.status === 'READY'
           ? 'Connexion établie sans code.'
-          : 'Code envoyé par email au détenteur du compte platform-admin.'
+          : 'Code envoyé par email au détenteur du compte de service Kernel.'
       );
     } else {
       setError(readError(res.data, 'Impossible d’envoyer le code.'));
@@ -126,7 +126,7 @@ export const KernelSessionView = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <p className="text-[11px] font-black italic uppercase tracking-widest text-slate-400">
-          Session du backend auprès du Kernel (compte platform-admin)
+          Session du backend auprès du Kernel (compte de service Rental)
         </p>
         <button
           type="button"
@@ -214,7 +214,7 @@ export const KernelSessionView = () => {
           </div>
 
           <p className="text-[11px] text-slate-400 italic">
-            Chaque envoi déclenche un email au détenteur du compte platform-admin. Le backend n’en envoie jamais tout seul :
+            Chaque envoi déclenche un email au détenteur du compte de service Kernel. Le backend n’en envoie jamais tout seul :
             une fois le code validé, la session est gardée et renouvelée automatiquement.
           </p>
         </div>
