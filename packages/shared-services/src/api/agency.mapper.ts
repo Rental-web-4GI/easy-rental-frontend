@@ -103,8 +103,14 @@ export function toApiAgencyPayload(data: Record<string, unknown>): Record<string
   };
 }
 
-/** Prepare agency record for edit form (geofence km, camelCase). */
-export function buildAgencyFormInitialData(agency?: Record<string, unknown> | null) {
+/**
+ * Prepare agency record for edit form (geofence km, camelCase).
+ * Création : l'email est prérempli avec l'email de l'organisation (modifiable, facultatif).
+ */
+export function buildAgencyFormInitialData(
+  agency?: Record<string, unknown> | null,
+  org?: Record<string, unknown> | null
+) {
   if (!agency) {
     return {
       name: '',
@@ -115,7 +121,7 @@ export function buildAgencyFormInitialData(agency?: Record<string, unknown> | nu
       postalCode: '',
       region: '',
       phone: '',
-      email: '',
+      email: typeof org?.email === 'string' ? org.email : '',
       geofenceRadius: 0.5,
       is24Hours: true,
       workingHours: '08:00-18:00',

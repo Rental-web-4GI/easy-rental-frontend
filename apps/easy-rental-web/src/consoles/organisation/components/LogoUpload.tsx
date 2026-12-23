@@ -4,7 +4,29 @@ import React, { useState, useEffect } from 'react';
 import { Loader2, UploadCloud, CheckCircle2 } from 'lucide-react';
 import { extraService, resolveMediaDisplayUrl } from '@pwa-easy-rental/shared-services';
 
-export const LogoUpload = ({ value, onUploadSuccess, t }: { value: string, onUploadSuccess: (url: string) => void, t: any }) => {
+type LogoUploadProps = {
+  value: string;
+  onUploadSuccess: (url: string) => void;
+  t: any;
+  /** Libellé affiché ; par défaut celui du logo de l'organisation. */
+  label?: string;
+  /** Affiche l'astérisque « obligatoire » (vrai par défaut : logo de l'organisation à l'onboarding). */
+  required?: boolean;
+  /** Image affichée (atténuée) tant qu'aucun logo n'est choisi, ex. logo de l'organisation pour une agence. */
+  fallbackUrl?: string | null;
+  /** Texte sous le bloc quand l'image de repli est affichée. */
+  fallbackHint?: string;
+};
+
+export const LogoUpload = ({
+  value,
+  onUploadSuccess,
+  t,
+  label,
+  required = true,
+  fallbackUrl,
+  fallbackHint,
+}: LogoUploadProps) => {
   const [uploading, setUploading] = useState(false);
   const [localPreview, setLocalPreview] = useState<string | null>(null);
 
@@ -45,11 +67,13 @@ export const LogoUpload = ({ value, onUploadSuccess, t }: { value: string, onUpl
   };
 
   const displayImage = localPreview || (value ? resolveMediaDisplayUrl(value) : null);
+  const fallbackImage = !displayImage && fallbackUrl ? resolveMediaDisplayUrl(fallbackUrl) : null;
 
   return (
     <div className="space-y-2 group w-full">
       <label className="text-[11px] font-bold uppercase text-slate-400 tracking-wider ml-1 italic">
-        {t.logoupload.label} <span className="text-[#0528d6]">*</span>
+        {label ?? t.logoupload.label}
+        {required && <span className="text-[#0528d6]"> *</span>}
       </label>
       
       <div className={`
@@ -87,6 +111,13 @@ export const LogoUpload = ({ value, onUploadSuccess, t }: { value: string, onUpl
                   </span>
                </div>
             </div>
+          ) : fallbackImage ? (
+            <div className="relative w-full h-full flex flex-col items-center justify-center gap-2">
+              <img src={fallbackImage} alt="" className="max-w-full max-h-[70%] object-contain opacity-50" />
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">
+                {t.logoupload.clickToChoose}
+              </p>
+            </div>
           ) : (
             <>
               <UploadCloud className="text-slate-300 mb-2 transition-colors group-hover:text-[#0528d6]" size={40} />
@@ -102,6 +133,9 @@ export const LogoUpload = ({ value, onUploadSuccess, t }: { value: string, onUpl
           )}
         </div>
       </div>
+      {fallbackImage && fallbackHint && (
+        <p className="text-[9px] font-bold text-slate-400 italic ml-1">{fallbackHint}</p>
+      )}
     </div>
   );
 };

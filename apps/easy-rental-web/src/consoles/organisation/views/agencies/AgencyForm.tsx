@@ -6,7 +6,7 @@ import { Portal } from '@/consoles/organisation/components/Portal';
 import { LogoUpload } from '@/consoles/organisation/components/LogoUpload';
 import { CM_PHONE_HINT, isValidCmMobile, normalizeCmPhone } from '@pwa-easy-rental/shared-services';
 
-export const AgencyForm = ({ editingAgency, initialData, onSubmit, onClose, modalLoading, formError, t }: any) => {
+export const AgencyForm = ({ editingAgency, initialData, orgData, onSubmit, onClose, modalLoading, formError, t }: any) => {
   const [formData, setFormData] = useState(initialData);
   const [startHour, setStartHour] = useState('08:00');
   const [endHour, setEndHour] = useState('18:00');
@@ -56,12 +56,28 @@ export const AgencyForm = ({ editingAgency, initialData, onSubmit, onClose, moda
           <div className="p-6 md:p-10 overflow-y-auto custom-scrollbar space-y-10 text-left">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 md:gap-10 items-start">
                 <div className="lg:col-span-1">
-                    <LogoUpload value={formData.logoUrl} onUploadSuccess={(url) => setFormData({ ...formData, logoUrl: url })} t={t} />
+                    <LogoUpload
+                      value={formData.logoUrl}
+                      onUploadSuccess={(url) => setFormData({ ...formData, logoUrl: url })}
+                      t={t}
+                      label={t.agencies.modal.logoLabel ?? "Logo de l'agence (facultatif)"}
+                      required={false}
+                      fallbackUrl={orgData?.logoUrl}
+                      fallbackHint={t.agencies.modal.logoFallbackHint}
+                    />
                 </div>
                 <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
                     <FormInput label={t.agencies.modal.name} value={formData.name} onChange={(v: any) => setFormData({...formData, name: v})} required placeholder={t.agencies.modal.namePlaceholder} />
                     <FormInput label={t.agencies.modal.city} value={formData.city} onChange={(v: any) => setFormData({...formData, city: v})} required placeholder={t.agencies.modal.cityPlaceholder} />
-                    <FormInput label={t.agencies.modal.email} type="email" value={formData.email} onChange={(v: any) => setFormData({...formData, email: v})} required icon={<Mail size={14}/>} />
+                    <FormInput
+                      label={t.agencies.modal.email}
+                      type="email"
+                      value={formData.email ?? ''}
+                      onChange={(v: any) => setFormData({...formData, email: v})}
+                      icon={<Mail size={14}/>}
+                      placeholder={orgData?.email || t.agencies.modal.emailPlaceholder}
+                      hint={t.agencies.modal.emailHint}
+                    />
                     <FormInput
                       label={t.agencies.modal.phone}
                       value={formData.phone}

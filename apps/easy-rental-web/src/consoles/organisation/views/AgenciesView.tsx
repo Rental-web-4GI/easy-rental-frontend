@@ -122,7 +122,7 @@ export const AgenciesView = ({ orgData, setCurrentView, t }: any) => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-8">
         {paginated.map(agency => (
-          <AgencyCard key={agency.id} agency={agency} 
+          <AgencyCard key={agency.id} agency={agency} orgData={orgData}
                      onView={(id: string) => { setSelectedAgency(id); setActiveModal('DETAILS'); }}
                      onEdit={(a: any) => { setSelectedAgency(a); setFormError(''); setActiveModal('FORM'); }} 
                      onDelete={async (id: string) => { if(confirm(t.agencies.deleteConfirm)) { await agencyService.deleteAgency(id); loadData(); } }} 
@@ -147,7 +147,8 @@ export const AgenciesView = ({ orgData, setCurrentView, t }: any) => {
                     key={selectedAgency?.id ?? 'new'}
                     t={t}
                     editingAgency={selectedAgency} 
-                    initialData={buildAgencyFormInitialData(selectedAgency)}
+                    initialData={buildAgencyFormInitialData(selectedAgency, orgData)}
+                    orgData={orgData}
                     onClose={() => { setActiveModal(null); setFormError(''); }} 
                     onSubmit={handleFormSubmit} 
                     modalLoading={modalLoading}
