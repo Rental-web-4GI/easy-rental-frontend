@@ -28,6 +28,7 @@ import {
   CalendarRange,
   ChevronRight,
   Gauge,
+  Baby,
 } from 'lucide-react';
 import { vehicleService, agencyService, orgService, formatXaf, vehicleStatusLabel, formatPhone } from '@pwa-easy-rental/shared-services';
 import { BookingWizardModal } from './booking/BookingWizardModal';
@@ -171,13 +172,16 @@ export const VehicleDetailsView = ({ vehicleId, onBack, userData, lang = 'FR' }:
                 <FeatureChip label="USB" on={vehicle.functionalities?.usb_input} icon={<Usb size={12} />} />
                 <FeatureChip label="Bagages" on={vehicle.functionalities?.luggage} icon={<Briefcase size={12} />} />
                 <FeatureChip label="Ordinateur" on={vehicle.functionalities?.onboard_computer} icon={<Settings size={12} />} />
+                {/* Siège enfant : option proposée par l'agence, affichée seulement si elle est disponible. */}
+                {vehicle.functionalities?.child_seat && (
+                  <FeatureChip label="Siège enfant disponible" on icon={<Baby size={12} />} />
+                )}
               </div>
             </SpecPanel>
 
             <SpecPanel title="Administratif" icon={<ShieldCheck size={16} />}>
               <SpecRow label="Transmission" value={vehicle.transmission} icon={<Gauge size={12} />} />
               <SpecRow label="Immatriculation" value={vehicle.licencePlate} />
-              <SpecRow label="VIN" value={vehicle.vinNumber} />
               <SpecRow label="Couleur" value={vehicle.color} icon={<Palette size={12} />} />
               <SpecRow label="Places" value={vehicle.places ? `${vehicle.places} sièges` : undefined} icon={<Users size={12} />} />
               <SpecRow label="Kilométrage" value={vehicle.kilometrage != null ? `${vehicle.kilometrage} km` : undefined} />
@@ -299,7 +303,7 @@ const SpecRow = ({ label, value, icon }: { label: string; value?: string; icon?:
 );
 
 const FeatureChip = ({ label, on, icon }: { label: string; on?: boolean; icon: React.ReactNode }) => (
-  <div className={`flex items-center gap-2 text-[10px] font-medium ${on ? 'text-slate-800 dark:text-slate-200' : 'text-slate-300'}`}>
+  <div className={`flex items-center gap-2 text-xs font-medium ${on ? 'text-slate-800 dark:text-slate-200' : 'text-slate-300'}`}>
     <span className={`size-7 rounded-lg flex items-center justify-center ${on ? 'bg-blue-50 text-[#0528d6]' : 'bg-slate-100 text-slate-400'}`}>{icon}</span>
     {label}
     {on && <CheckCircle2 size={10} className="text-green-500 ml-auto" />}

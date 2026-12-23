@@ -15,8 +15,17 @@ export {
 } from './agency.mapper';
 export { staffService } from './staff.service';
 export { vehicleService } from './vehicle.service';
-export { buildVehicleFormInitialData } from './vehicle.mapper';
-export { DEFAULT_VEHICLE_FUNCTIONALITIES } from './vehicle.mapper';
+export {
+  buildVehicleFormInitialData,
+  buildVehicleSubmitData,
+  validateVehicleForm,
+  vehicleProductionYears,
+  getInsuranceAlert,
+  DEFAULT_VEHICLE_FUNCTIONALITIES,
+  VEHICLE_EQUIPMENT,
+  INSURANCE_ALERT_DAYS,
+} from './vehicle.mapper';
+export type { InsuranceAlert } from './vehicle.mapper';
 export { driverService } from './driver.service';
 export { formatScheduleDate } from './driver.mapper';
 export { notifService } from './notif.service';

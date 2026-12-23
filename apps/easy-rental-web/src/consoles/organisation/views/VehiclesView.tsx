@@ -56,37 +56,12 @@ export const VehiclesView = ({ orgData, t }: any) => {
 
   useEffect(() => { loadData(); }, [loadData]);
 
-  const handleFormSubmit = async (formData: any) => {
+  // Données déjà contrôlées et converties par le formulaire (validateVehicleForm + buildVehicleSubmitData).
+  // À la création, le prix par jour part avec le véhicule : il est publié au catalogue directement.
+  const handleFormSubmit = async (payload: any) => {
     setModalLoading(true);
     setFormError('');
     try {
-      if (!formData.agencyId) {
-        setFormError('Sélectionnez une agence.');
-        return;
-      }
-      if (!formData.categoryId) {
-        setFormError('Sélectionnez une catégorie.');
-        return;
-      }
-
-      const payload = {
-        ...formData,
-        kilometrage: Number(formData.kilometrage || 0),
-        places: Number(formData.places || 5),
-        engineDetails: {
-          ...formData.engineDetails,
-          horsepower: Number(formData.engineDetails?.horsepower || 0),
-          capacity: Number(formData.engineDetails?.capacity || 0)
-        },
-        // Facultatifs : vides → null (plus de date du jour inventée), VIN vide → null (repli backend sur l'immatriculation).
-        vinNumber: formData.vinNumber?.trim() || null,
-        yearProduction: formData.yearProduction ? new Date(formData.yearProduction).toISOString() : null,
-        insuranceDetails: {
-          ...formData.insuranceDetails,
-          expiry: formData.insuranceDetails?.expiry ? new Date(formData.insuranceDetails.expiry).toISOString() : null
-        }
-      };
-
       const res = editingVehicle 
         ? await vehicleService.updateVehicle(editingVehicle.id, payload)
         : await vehicleService.createVehicle(orgData.id, payload);
@@ -157,6 +132,14 @@ export const VehiclesView = ({ orgData, t }: any) => {
     }
   };
 
+  // Mémorisé : un nouvel objet à chaque rendu réinitialisait le formulaire (saisie perdue en cas d'erreur).
+  const formInitialData = useMemo(
+    () => buildVehicleFormInitialData(editingVehicle, {
+      defaultAgencyId: agencies.length === 1 ? agencies[0].id : undefined,
+    }),
+    [editingVehicle, agencies]
+  );
+
   const filteredVehicles = useMemo(() => vehicles.filter(v => 
     `${v.brand} ${v.model} ${v.licencePlate}`.toLowerCase().includes(searchTerm.toLowerCase())
   ), [vehicles, searchTerm]);
@@ -207,6 +190,7 @@ export const VehiclesView = ({ orgData, t }: any) => {
                        onQuickStatus={(veh: any) => { setEditingVehicle(veh); setQuickStatusError(''); setActiveModal('QUICK_STATUS'); }}
                        onEdit={(veh: any) => { 
                          setEditingVehicle(veh); 
+                         setFormError('');
                          setActiveModal('FORM'); 
                        }}
                        onDelete={async (id: string) => { if(confirm(t.vehicles.deleteConfirm)) { await vehicleService.deleteVehicle(id); loadData(); } }} 
@@ -241,7 +225,7 @@ export const VehiclesView = ({ orgData, t }: any) => {
           editingVehicle={editingVehicle}
           agencies={agencies}
           categories={categories}
-          initialData={buildVehicleFormInitialData(editingVehicle)}
+          initialData={formInitialData}
           onClose={() => { setActiveModal(null); setFormError(''); }}
           onSubmit={handleFormSubmit}
           modalLoading={modalLoading}
