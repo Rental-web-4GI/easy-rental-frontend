@@ -66,6 +66,7 @@ export const en = {
     needClientName: "Client name required",
     needPhone: "Valid phone required (9 digits, starts with 6)",
     needDriver: "Driver required",
+    driverOptional: "Optional",
     needDates: "End date must be after start",
     pricingBreakdown: "Price breakdown",
     baseAmount: "Base amount",

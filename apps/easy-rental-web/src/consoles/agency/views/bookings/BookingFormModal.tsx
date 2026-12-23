@@ -97,8 +97,10 @@ export const BookingFormModal = ({
     };
   }, [agencyId, t.booking?.noVehiclesAvailable, t.booking?.vehiclesLoadError]);
 
+  // Chauffeurs disponibles chargés dans tous les cas : obligatoire ou non selon le réglage de
+  // l'organisation, le chauffeur reste proposé en option quand il n'est pas imposé.
   useEffect(() => {
-    if (!isDriverRequired || !agencyId) {
+    if (!agencyId) {
       setAvailableDrivers([]);
       return;
     }
@@ -127,7 +129,7 @@ export const BookingFormModal = ({
       setDriversLoading(false);
     };
     loadDrivers();
-  }, [form.startDate, form.endDate, agencyId, isDriverRequired, t.booking?.driverUnavailable]);
+  }, [form.startDate, form.endDate, agencyId, t.booking?.driverUnavailable]);
 
   const selectedVehicle = fleetVehicles.find((v: any) => v.id === form.vehicleId);
   const selectedDriver = availableDrivers.find((d: any) => d.id === form.driverId);
@@ -341,8 +343,10 @@ export const BookingFormModal = ({
                 <div className="space-y-3">
                   <label className="text-[10px] font-black text-slate-400 uppercase italic ml-1 flex justify-between">
                     <span>{t.staff.profile.agency || 'Assignation Chauffeur'}</span>
-                    {isDriverRequired && (
+                    {isDriverRequired ? (
                       <span className="text-red-500 font-black">{t.kpi.action || 'OBLIGATOIRE'}</span>
+                    ) : (
+                      <span className="text-slate-400 font-black">{t.booking?.driverOptional ?? 'Facultatif'}</span>
                     )}
                   </label>
                   {driverConflictMsg && (
