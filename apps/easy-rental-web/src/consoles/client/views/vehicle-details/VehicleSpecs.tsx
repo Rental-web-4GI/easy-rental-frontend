@@ -12,7 +12,7 @@ export const VehicleSpecs = ({ vehicle }: any) => (
       <div className="grid grid-cols-2 gap-6">
         <DataBox label="Transmission" value={vehicle.transmission} />
         <DataBox label="Kilométrage" value={`${vehicle.kilometrage} km`} />
-        <DataBox label="Production" value={new Date(vehicle.yearProduction).getFullYear()} />
+        <DataBox label="Production" value={vehicle.yearProduction ? new Date(vehicle.yearProduction).getFullYear() : '—'} />
         <DataBox label="Capacité" value={`${vehicle.places} places`} />
       </div>
     </div>

@@ -54,10 +54,12 @@ export const VehiclesView = ({ userData, t, staffPermissions }: { userData: any,
           horsepower: Number(formData.engineDetails?.horsepower || 0),
           capacity: Number(formData.engineDetails?.capacity || 0)
         },
-        yearProduction: formData.yearProduction ? new Date(formData.yearProduction).toISOString() : new Date().toISOString(),
+        // Facultatifs : vides → null (plus de date du jour inventée), VIN vide → null (repli backend sur l'immatriculation).
+        vinNumber: formData.vinNumber?.trim() || null,
+        yearProduction: formData.yearProduction ? new Date(formData.yearProduction).toISOString() : null,
         insuranceDetails: {
           ...formData.insuranceDetails,
-          expiry: formData.insuranceDetails?.expiry ? new Date(formData.insuranceDetails.expiry).toISOString() : new Date().toISOString()
+          expiry: formData.insuranceDetails?.expiry ? new Date(formData.insuranceDetails.expiry).toISOString() : null
         }
       };
 

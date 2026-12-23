@@ -76,7 +76,7 @@ export const VehicleFormModal = ({ editingVehicle, agencies, categories, initial
                 <Input label={t.vehicleformdata.model} value={formData.model} onChange={(v:any) => setFormData({...formData, model: v})} required placeholder="ex: RAV4" />
                 <Input label={t.vehicleformdata.licencePlate} value={formData.licencePlate} onChange={(v:any) => setFormData({...formData, licencePlate: v.toUpperCase()})} required icon={<Hash size={14}/>} placeholder="LT-123-AB" />
                 
-                <Input label={t.vehicleformdata.vin} value={formData.vinNumber} onChange={(v:any) => setFormData({...formData, vinNumber: v.toUpperCase()})} required icon={<Binary size={14}/>} placeholder={t.vehicleformdata.vinPlaceholder} />
+                <Input label={t.vehicleformdata.vin} value={formData.vinNumber ?? ''} onChange={(v:any) => setFormData({...formData, vinNumber: v.toUpperCase()})} icon={<Binary size={14}/>} placeholder={t.vehicleformdata.vinPlaceholder} />
                 <Input label={t.vehicleformdata.color} value={formData.color} onChange={(v:any) => setFormData({...formData, color: v})} icon={<Palette size={14}/>} placeholder="ex: Noir" />
                 <Input label={t.vehicleformdata.year} type="date" value={formData.yearProduction} onChange={(v:any) => setFormData({...formData, yearProduction: v})} />
 

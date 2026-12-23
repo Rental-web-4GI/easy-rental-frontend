@@ -381,7 +381,7 @@ export const en = {
     brand: "Brand",
     model: "Model",
     licencePlate: "License Plate",
-    vin: "VIN (Chassis)",
+    vin: "VIN (Chassis, optional)",
     vinPlaceholder: "17 characters",
     color: "Color",
     year: "Production Year",
