@@ -38,6 +38,32 @@ export function normalizeOrganization(raw: Record<string, unknown> | null | unde
   } as Record<string, unknown>;
 }
 
+/**
+ * Maps the organisation form (camelCase) to the backend contract (OrgUpdateDTO, snake_case).
+ * Sans cette conversion, le logo, le RCCM, le NIU, le code postal et le réglage
+ * « chauffeur obligatoire » étaient ignorés par le backend.
+ */
+export function toApiOrgPayload(data: Record<string, unknown>): Record<string, unknown> {
+  const pick = (camel: string, snake: string) => data[camel] ?? data[snake];
+  const driverRule = pick('isDriverBookingRequired', 'is_driver_booking_required');
+  return {
+    name: data.name,
+    description: data.description,
+    address: data.address,
+    city: data.city,
+    postal_code: pick('postalCode', 'postal_code'),
+    region: data.region,
+    phone: data.phone,
+    email: data.email,
+    website: data.website,
+    timezone: data.timezone,
+    logo_url: pick('logoUrl', 'logo_url'),
+    registration_number: pick('registrationNumber', 'registration_number'),
+    tax_number: pick('taxNumber', 'tax_number'),
+    is_driver_booking_required: driverRule == null ? null : Boolean(driverRule),
+  };
+}
+
 function hasRealText(value: unknown): boolean {
   if (value == null) return false;
   const text = String(value).trim();
