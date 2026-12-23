@@ -123,6 +123,10 @@ export const authService = {
     }
     return { ok: false, error: res.data?.message || 'Code MFA invalide' };
   },
+  /**
+   * Ancienne inscription organisation (encore utilisée par apps/mfe-organisation).
+   * La console organisation d'easy-rental-web passe par ownerOnboardingService.signupOwner.
+   */
   registerOrg: (data: {
     firstname?: string;
     lastname?: string;
@@ -139,15 +143,6 @@ export const authService = {
       // Backend Jackson SNAKE_CASE expects org_name (orgName alone is ignored → null name → 400)
       org_name: data.org_name ?? data.orgName,
     }),
-  registerFreelance: (data: {
-    firstname: string;
-    lastname: string;
-    email: string;
-    phone: string;
-    city: string;
-    password: string;
-    planId?: string;
-  }) => client.post<any>('/auth/register/freelance', data),
   registerClient: async (data: {
     firstname: string;
     lastname: string;

@@ -50,6 +50,27 @@ export { auditService } from './audit.service';
 export type { AuditEvent, AuditEventFilters } from './audit.service';
 export { kernelSessionService } from './kernel-session.service';
 export type { KernelSessionState, KernelSessionStatus } from './kernel-session.service';
+export {
+  ownerOnboardingService,
+  OWNER_ONBOARDING_STEPS,
+  OWNER_PASSWORD_RULES,
+  DEFAULT_YOWYOB_PORTAL_URL,
+  isOwnerPasswordValid,
+  resolveYowyobPortalUrl,
+} from './owner-onboarding.service';
+export type {
+  OwnerKind,
+  OwnerOnboardingStep,
+  OwnerOnboardingStatus,
+  OwnerOnboardingOrganization,
+  OwnerOnboardingResult,
+  OwnerSignupPayload,
+  OwnerSignupResponse,
+  OwnerCodeRequestResponse,
+  OwnerBusinessProfilePayload,
+  OwnerOrganizationResponse,
+  OwnerOrganizationResultKind,
+} from './owner-onboarding.service';
 export { transactionService } from './transaction.service';
 export { reviewService } from './review.service';
 export type { ReviewItem, ReviewModerationStats, PlatformFeedbackPayload } from './review.service';
