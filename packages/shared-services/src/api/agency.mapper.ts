@@ -92,7 +92,11 @@ export function toApiAgencyPayload(data: Record<string, unknown>): Record<string
     manager_id: data.managerId ?? data.manager_id ?? null,
     latitude: data.latitude ?? null,
     longitude: data.longitude ?? null,
-    geofence_radius: geofenceKmToMeters(data.geofenceRadius ?? data.geofence_radius),
+    // Plus saisi dans le formulaire agence : omis quand absent (le serveur garde la valeur, 500 m à la création).
+    geofence_radius:
+      data.geofenceRadius != null || data.geofence_radius != null
+        ? geofenceKmToMeters(data.geofenceRadius ?? data.geofence_radius)
+        : undefined,
     is_24_hours: data.is24Hours ?? data.is_24_hours ?? false,
     timezone: data.timezone ?? 'Africa/Douala',
     working_hours: data.workingHours ?? data.working_hours ?? null,
@@ -105,7 +109,7 @@ export function toApiAgencyPayload(data: Record<string, unknown>): Record<string
 }
 
 /**
- * Prepare agency record for edit form (geofence km, camelCase).
+ * Prepare agency record for edit form (camelCase, sans rayon de geofencing).
  * Création : l'email est prérempli avec l'email de l'organisation (modifiable, facultatif).
  */
 export function buildAgencyFormInitialData(
@@ -123,7 +127,8 @@ export function buildAgencyFormInitialData(
       region: '',
       phone: '',
       email: typeof org?.email === 'string' ? org.email : '',
-      geofenceRadius: 0.5,
+      latitude: null,
+      longitude: null,
       is24Hours: true,
       workingHours: '08:00-18:00',
       allowOnlineBooking: true,
@@ -132,10 +137,12 @@ export function buildAgencyFormInitialData(
     };
   }
   const normalized = normalizeAgency(agency as Record<string, unknown>);
+  // Le rayon de geofencing n'est plus édité dans le formulaire : on ne le transporte pas.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { geofenceRadius: _geofence, ...rest } = normalized ?? ({} as Record<string, unknown>);
   return {
-    ...normalized,
+    ...rest,
     phone: formatPhone(String(normalized?.phone ?? '')),
-    geofenceRadius: geofenceMetersToKm(normalized?.geofenceRadius),
   };
 }
 
