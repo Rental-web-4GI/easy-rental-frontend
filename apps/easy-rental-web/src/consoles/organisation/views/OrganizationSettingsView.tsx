@@ -1,13 +1,17 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
-import React, { useId, useState } from 'react';
+import React, { useCallback, useEffect, useId, useState } from 'react';
 import {
   Building2, Mail, Phone, MapPin, ShieldCheck, Hash, Globe, Loader2, Save, Lock, UserCheck, AlignLeft, Trash2,
+  Handshake, CheckCircle2, AlertTriangle, XCircle, RefreshCw,
 } from 'lucide-react';
 import {
-  orgService, PHONE_HINTS, PHONE_PLACEHOLDER, cleanPhoneInput, formatPhone, phoneTypingError, validatePhone,
+  orgService, rentalAuthorizationService, PHONE_HINTS, PHONE_PLACEHOLDER, cleanPhoneInput, formatPhone, phoneTypingError,
+  validatePhone,
 } from '@pwa-easy-rental/shared-services';
+import type { RentalAuthorization } from '@pwa-easy-rental/shared-services';
 import { LogoUpload } from '../components/LogoUpload';
+import { fr } from '../locales/fr';
 
 type Props = {
   orgData: any;
@@ -152,6 +156,12 @@ export const OrganizationSettingsView = ({ orgData, onSaved, t }: Props) => {
           Coordonnées, logo, règles de location et informations légales. Les champs sans mention sont obligatoires.
         </p>
       </header>
+
+      <RentalAuthorizationCard
+        organizationId={String(orgData.id)}
+        texts={t?.rentalAuthorization ?? fr.rentalAuthorization}
+        lang={t?.lang ?? 'FR'}
+      />
 
       <Card icon={<Building2 size={18} />} title="Identité">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -298,14 +308,197 @@ export const OrganizationSettingsView = ({ orgData, onSaved, t }: Props) => {
   );
 };
 
-const Card = ({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) => (
-  <section className="bg-white dark:bg-[#1a1d2d] rounded-[2rem] p-6 md:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
-    <h3 className="flex items-center gap-3 text-base font-black text-slate-900 dark:text-white">
-      <span className="text-[#0528d6] dark:text-blue-400" aria-hidden="true">{icon}</span>
+const Card = ({
+  icon, title, children, muted,
+}: { icon: React.ReactNode; title: string; children: React.ReactNode; muted?: boolean }) => (
+  <section
+    className={`rounded-[2rem] p-6 md:p-8 border shadow-sm space-y-5 ${
+      muted
+        ? 'bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-800'
+        : 'bg-white dark:bg-[#1a1d2d] border-slate-200 dark:border-slate-800'
+    }`}
+  >
+    <h3 className={`flex items-center gap-3 text-base font-black ${muted ? 'text-slate-500 dark:text-slate-400' : 'text-slate-900 dark:text-white'}`}>
+      <span className={muted ? 'text-slate-400' : 'text-[#0528d6] dark:text-blue-400'} aria-hidden="true">{icon}</span>
       {title}
     </h3>
     {children}
   </section>
+);
+
+type RentalAuthTexts = typeof fr.rentalAuthorization;
+
+const formatGrantDate = (iso: string | null, lang: string): string | null => {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleDateString(lang === 'EN' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+};
+
+/**
+ * Carte « Accès de Rental à votre entreprise Yowyob » : état de l'accord donné à Rental sur le Kernel
+ * (GET/PUT/DELETE /api/organizations/{id}/rental-authorization). Indépendante du formulaire : ses boutons
+ * n'enregistrent pas les autres paramètres.
+ */
+const RentalAuthorizationCard = ({ organizationId, texts, lang }: { organizationId: string; texts: RentalAuthTexts; lang: string }) => {
+  const [data, setData] = useState<RentalAuthorization | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [busy, setBusy] = useState<'grant' | 'revoke' | null>(null);
+  const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+  const labels = texts.permissions as Record<string, string>;
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
+    const res = await rentalAuthorizationService.get(organizationId);
+    if (res.ok) setData(res.data);
+    else setLoadError(res.error);
+    setLoading(false);
+  }, [organizationId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const grant = async () => {
+    setBusy('grant');
+    setMessage(null);
+    const res = await rentalAuthorizationService.grant(organizationId, data?.required_permissions);
+    setBusy(null);
+    if (res.ok) {
+      setData(res.data);
+      setMessage({ kind: 'success', text: texts.grantSuccess });
+      return;
+    }
+    setMessage({ kind: 'error', text: res.error });
+  };
+
+  const revoke = async () => {
+    if (!window.confirm(texts.revokeConfirm)) return;
+    setBusy('revoke');
+    setMessage(null);
+    const res = await rentalAuthorizationService.revoke(organizationId);
+    setBusy(null);
+    if (res.ok) {
+      setData(res.data);
+      setMessage({ kind: 'success', text: texts.revokeSuccess });
+      return;
+    }
+    setMessage({ kind: 'error', text: res.error });
+  };
+
+  const notLinked = data !== null && !data.kernel_linked;
+  const granted = data?.status === 'GRANTED';
+  const missing = data ? data.required_permissions.filter((p) => !data.permissions.includes(p)) : [];
+  const grantDate = formatGrantDate(data?.granted_at ?? null, lang);
+  const statusText = granted
+    ? grantDate ? texts.statusGranted.replace('{date}', grantDate) : texts.statusGrantedNoDate
+    : data?.status === 'REVOKED' ? texts.statusRevoked : texts.statusNever;
+  const statusClass = granted
+    ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
+    : data?.status === 'REVOKED'
+      ? 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400'
+      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200';
+
+  return (
+    <Card icon={<Handshake size={18} />} title={texts.cardTitle} muted={notLinked}>
+      <p className="text-sm text-slate-600 dark:text-slate-300">{notLinked ? texts.notLinked : texts.cardIntro}</p>
+      {loading ? (
+        <p role="status" className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+          <Loader2 size={16} className="animate-spin text-[#0528d6]" aria-hidden="true" /> {texts.checking}
+        </p>
+      ) : loadError ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <p role="alert" className="text-sm font-bold text-red-600 dark:text-red-400">{texts.loadError} {loadError}</p>
+          <button
+            type="button"
+            onClick={load}
+            className="inline-flex items-center gap-2 text-xs font-bold text-[#0528d6] dark:text-blue-400 hover:underline focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 rounded-lg px-1"
+          >
+            <RefreshCw size={14} aria-hidden="true" /> {texts.retry}
+          </button>
+        </div>
+      ) : data && !notLinked ? (
+        <div className="space-y-4">
+          <p className="flex flex-wrap items-center gap-3 text-sm">
+            <span className="text-xs font-bold text-slate-600 dark:text-slate-300">{texts.statusLabel}</span>
+            <span className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-black ${statusClass}`}>
+              {granted ? <CheckCircle2 size={14} aria-hidden="true" /> : <AlertTriangle size={14} aria-hidden="true" />}
+              {statusText}
+            </span>
+          </p>
+          {!granted && (
+            <p className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-900/20 border-2 border-amber-100 dark:border-amber-900/30 text-amber-800 dark:text-amber-300 text-sm font-bold">
+              {data.status === 'REVOKED' ? texts.revokedWarning : texts.neverWarning}
+            </p>
+          )}
+          {granted && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <PermissionList title={texts.grantedPermissions} items={data.permissions} labels={labels} empty={texts.noPermissions} />
+              {missing.length > 0 && (
+                <PermissionList title={texts.missingPermissions} items={missing} labels={labels} empty={texts.noPermissions} note={texts.partialWarning} />
+              )}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-3">
+            {(!granted || missing.length > 0) && (
+              <button
+                type="button"
+                onClick={grant}
+                disabled={busy !== null}
+                aria-busy={busy === 'grant' || undefined}
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#0528d6] text-white rounded-2xl font-black text-sm shadow-xl shadow-blue-600/20 hover:bg-blue-700 disabled:opacity-60 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-300 transition-all"
+              >
+                {busy === 'grant' ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Handshake size={16} aria-hidden="true" />}
+                {busy === 'grant' ? texts.granting : texts.grant}
+              </button>
+            )}
+            {granted && (
+              <button
+                type="button"
+                onClick={revoke}
+                disabled={busy !== null}
+                aria-busy={busy === 'revoke' || undefined}
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl border-2 border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 font-black text-sm hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-60 focus:outline-none focus-visible:ring-4 focus-visible:ring-red-200 transition-all"
+              >
+                {busy === 'revoke' ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <XCircle size={16} aria-hidden="true" />}
+                {busy === 'revoke' ? texts.revoking : texts.revoke}
+              </button>
+            )}
+          </div>
+        </div>
+      ) : null}
+      <div aria-live="polite">
+        {message && (
+          <p
+            role={message.kind === 'error' ? 'alert' : 'status'}
+            className={`text-sm font-bold ${message.kind === 'error' ? 'text-red-600 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-400'}`}
+          >
+            {message.text}
+          </p>
+        )}
+      </div>
+    </Card>
+  );
+};
+
+const PermissionList = ({
+  title, items, labels, empty, note,
+}: { title: string; items: string[]; labels: Record<string, string>; empty: string; note?: string }) => (
+  <div className="space-y-2">
+    <p className="text-xs font-bold text-slate-600 dark:text-slate-300">{title}</p>
+    {items.length === 0 ? (
+      <p className="text-sm text-slate-500 dark:text-slate-400">{empty}</p>
+    ) : (
+      <ul className="space-y-1.5">
+        {items.map((p) => (
+          <li key={p} className="text-sm font-medium text-slate-800 dark:text-slate-100">{labels[p] ?? p}</li>
+        ))}
+      </ul>
+    )}
+    {note && <p className="text-xs text-amber-700 dark:text-amber-300">{note}</p>}
+  </div>
 );
 
 type FieldProps = {
