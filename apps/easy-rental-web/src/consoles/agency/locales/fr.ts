@@ -26,7 +26,7 @@ export const fr = {
     subtitle: "Gérez les départs, les retours et le stock de votre agence en temps réel.",
     email: "Email professionnel",
     password: "Mot de passe",
-    submit: "Accéder au Dashboard",
+    submit: "Accéder au tableau de bord",
     error: "Identifiants incorrects ou accès agence non configuré.",
     firstname: "Prénom",
     lastname: "Nom",
@@ -381,7 +381,7 @@ export const fr = {
   },
   vehicleformdata: {
     titleEdit: "Configuration Avancée",
-    titleNew: "Nouveau Véhicule Fleet",
+    titleNew: "Nouveau véhicule",
     subtitle: "Mise à jour exhaustive VehicleRequestDTO",
     brand: "Marque",
     model: "Modèle",
