@@ -1,7 +1,7 @@
 export const fr = {
   nav: {
     home: "Accueil",
-    catalog: "Marketplace",
+    catalog: "Catalogue",
     myTrips: "Mes locations",
     reservations: "Réservations",
     vehicles: "Véhicules",
@@ -13,7 +13,7 @@ export const fr = {
     systemSubtitle: "Espace client",
     hub: "Navigation",
     home: "Accueil",
-    marketplace: "Marketplace",
+    marketplace: "Catalogue",
     myRentals: "Mes locations",
     reservations: "Réservations",
     messages: "Messages",
