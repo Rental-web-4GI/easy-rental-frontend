@@ -123,9 +123,9 @@ export const RentalDetailsModal = ({ rentalId, onClose, t }: any) => {
                     <Banknote size={100} className="absolute -bottom-5 -right-5 opacity-10 rotate-12"/>
                     <h4 className="text-[11px] font-black uppercase italic border-b border-white/20 pb-2 flex items-center gap-2"><Banknote size={14}/> {t.table.payment}</h4>
                     <div className="space-y-3 relative z-10">
-                        <div className="flex justify-between items-center"><span className="text-[10px] font-bold opacity-60 uppercase">{t.table.total}</span><span className="text-xl font-black">{rental.totalAmount?.toLocaleString()} XAF</span></div>
-                        <div className="flex justify-between items-center"><span className="text-[10px] font-bold opacity-60 uppercase">{t.kpi.revenue}</span><span className="text-xl font-black text-green-400">{rental.amountPaid?.toLocaleString()} XAF</span></div>
-                        <div className="flex justify-between items-center pt-2 border-t border-white/10"><span className="text-[10px] font-bold opacity-60 uppercase">{t.table.remaining}</span><span className="text-xl font-black text-orange-400">{remainingAmount.toLocaleString()} XAF</span></div>
+                        <div className="flex justify-between items-center"><span className="text-[10px] font-bold opacity-60 uppercase">{t.table.total}</span><span className="text-xl font-black">{rental.totalAmount?.toLocaleString()} FCFA</span></div>
+                        <div className="flex justify-between items-center"><span className="text-[10px] font-bold opacity-60 uppercase">{t.kpi.revenue}</span><span className="text-xl font-black text-green-400">{rental.amountPaid?.toLocaleString()} FCFA</span></div>
+                        <div className="flex justify-between items-center pt-2 border-t border-white/10"><span className="text-[10px] font-bold opacity-60 uppercase">{t.table.remaining}</span><span className="text-xl font-black text-orange-400">{remainingAmount.toLocaleString()} FCFA</span></div>
                     </div>
                 </section>
             </div>

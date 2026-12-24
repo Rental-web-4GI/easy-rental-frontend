@@ -409,7 +409,7 @@ export const BookingFormModal = ({
                       </button>
                       <div className="flex items-center gap-2">
                         <p className="text-xs font-black text-[#0528d6] dark:text-blue-400">
-                          {priceForType(v)} XAF
+                          {priceForType(v)} FCFA
                         </p>
                         <button
                           type="button"
@@ -573,7 +573,7 @@ export const BookingFormModal = ({
                     </div>
                     {quote && quote.savingsVsHourly > 0 && (
                       <p className="text-xs font-black text-green-600 dark:text-green-400 uppercase italic">
-                        {(t.booking?.savingsVsHourly ?? 'Économisez {amount} XAF vs tarif horaire').replace(
+                        {(t.booking?.savingsVsHourly ?? 'Économisez {amount} FCFA vs tarif horaire').replace(
                           '{amount}',
                           quote.savingsVsHourly.toLocaleString()
                         )}
@@ -583,32 +583,32 @@ export const BookingFormModal = ({
                       <div className="text-xs font-bold text-slate-500 space-y-1 border-b border-slate-200 dark:border-slate-700 pb-3">
                         <div className="flex justify-between">
                           <span>{t.booking?.vehicleBase ?? 'Tarif véhicule'}</span>
-                          <span>{quote.vehicleBaseAmount.toLocaleString()} XAF</span>
+                          <span>{quote.vehicleBaseAmount.toLocaleString()} FCFA</span>
                         </div>
                         {quote.driverBaseAmount > 0 && (
                           <div className="flex justify-between">
                             <span>{t.booking?.driverBase ?? 'Tarif chauffeur'}</span>
-                            <span>{quote.driverBaseAmount.toLocaleString()} XAF</span>
+                            <span>{quote.driverBaseAmount.toLocaleString()} FCFA</span>
                           </div>
                         )}
                         <div className="flex justify-between font-black text-slate-600 dark:text-slate-300">
                           <span>{t.booking?.baseAmount}</span>
-                          <span>{quote.baseAmount.toLocaleString()} XAF</span>
+                          <span>{quote.baseAmount.toLocaleString()} FCFA</span>
                         </div>
                         <div className="flex justify-between">
                           <span>{t.booking?.commission}</span>
-                          <span>{quote.commission.toLocaleString()} XAF</span>
+                          <span>{quote.commission.toLocaleString()} FCFA</span>
                         </div>
                         <div className="flex justify-between">
                           <span>
                             {t.booking?.deposit ?? 'Caution'}
                             {depositPercentage != null ? ` (${depositPercentage} %)` : ''}
                           </span>
-                          <span>{quote.deposit.toLocaleString()} XAF</span>
+                          <span>{quote.deposit.toLocaleString()} FCFA</span>
                         </div>
                         <div className="flex justify-between font-black text-slate-700 dark:text-slate-200">
                           <span>{t.booking?.total}</span>
-                          <span>{quote.total.toLocaleString()} XAF</span>
+                          <span>{quote.total.toLocaleString()} FCFA</span>
                         </div>
                       </div>
                     )}
@@ -618,7 +618,7 @@ export const BookingFormModal = ({
                           {t.table.paid || 'Acompte'} ({mode === 'RESERVATION' ? '60%' : '100%'})
                         </p>
                         <p className="text-2xl font-black italic leading-none mt-1">
-                          {(quote?.requestedDeposit ?? 0).toLocaleString()} XAF
+                          {(quote?.requestedDeposit ?? 0).toLocaleString()} FCFA
                         </p>
                       </div>
                       <Calculator size={28} className="opacity-30" />
@@ -646,7 +646,7 @@ export const BookingFormModal = ({
               ) : (
                 <>
                   <CheckCircle2 size={18} /> {t.agencies.modal.submit}{' '}
-                  {(quote?.requestedDeposit ?? 0).toLocaleString()} XAF
+                  {(quote?.requestedDeposit ?? 0).toLocaleString()} FCFA
                 </>
               )}
             </button>

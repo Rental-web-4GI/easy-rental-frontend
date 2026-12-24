@@ -61,7 +61,7 @@ export const AgencyCard = ({ agency, orgData, onEdit, onDelete, onView, t }: any
           {t.agencies.revenue ?? 'Revenu'}
         </div>
         <span className="text-sm font-black text-green-600 dark:text-green-400 italic">
-          {Number(agency.monthlyRevenue ?? 0).toLocaleString()} XAF
+          {Number(agency.monthlyRevenue ?? 0).toLocaleString()} FCFA
         </span>
       </div>
     </div>

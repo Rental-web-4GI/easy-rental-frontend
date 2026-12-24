@@ -209,9 +209,14 @@ export const ownerOnboardingService = {
     statusResult(client.post<unknown>('/api/owner-onboarding/business-profile', payload)),
 
   /** `password` : à fournir seulement si le backend a répondu 428 (entrée dans l'espace Yowyob). */
-  createOrganization: async (name: string, password?: string) =>
+  /** `city` : ville du siège, recopiée dans la fiche de l'organisation et dans le siège. */
+  createOrganization: async (name: string, password?: string, city?: string) =>
     toResult<OwnerOrganizationResponse>(
-      await client.post<unknown>('/api/owner-onboarding/organization', password ? { name, password } : { name }),
+      await client.post<unknown>('/api/owner-onboarding/organization', {
+        name,
+        ...(password ? { password } : {}),
+        ...(city ? { city } : {}),
+      }),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (raw: any) => {
         const result = String(raw?.result ?? '').toUpperCase();

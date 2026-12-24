@@ -29,12 +29,12 @@ export const PlanCard = ({ plan, isCurrent, onSelect, loading, t }: any) => {
           {plan.price.toLocaleString()}
         </span>
         <span className="text-xs font-black text-slate-400 uppercase italic ml-1">
-          XAF {isFree ? '' : isYearly ? t.subscription.perYear : t.subscription.perMonth}
+          FCFA {isFree ? '' : isYearly ? t.subscription.perYear : t.subscription.perMonth}
         </span>
       </div>
       {isYearly && (
         <p className="text-xs font-bold text-slate-500 italic">
-          ≈ {plan.monthlyEquivalentPrice.toLocaleString()} XAF {t.subscription.perMonthEquivalent}
+          ≈ {plan.monthlyEquivalentPrice.toLocaleString()} FCFA {t.subscription.perMonthEquivalent}
         </p>
       )}
       {!isFree && plan.durationDays > 0 && (

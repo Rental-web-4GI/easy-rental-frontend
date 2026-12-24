@@ -574,7 +574,7 @@ export const fr = {
     error: "Une erreur est survenue",
     back: "Retour",
     next: "Suivant",
-    currency: "XAF",
+    currency: "FCFA",
     finish: "Terminer",
     status: "Statut",
     search: "Rechercher...",

@@ -74,7 +74,7 @@ export const AgencyDetailsModal = ({ agencyId, onClose, t, userData }: any) => {
             
             {/* Stats section - Reserved for authorized staff */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-                <StatBox label={t.agencies.stats.revenue || "Revenu"} value={`${stats?.totalRevenue?.toLocaleString() || 0} XAF`} icon={<BarChart3 className="text-green-500"/>} />
+                <StatBox label={t.agencies.stats.revenue || "Revenu"} value={`${stats?.totalRevenue?.toLocaleString() || 0} FCFA`} icon={<BarChart3 className="text-green-500"/>} />
                 <StatBox label={t.sidebar.rentals} value={stats?.totalRentals || 0} icon={<Zap className="text-orange-500"/>} />
                 <StatBox label={t.agencies.stats.active} value={stats?.activeRentals || 0} icon={<Clock className="text-blue-500"/>} />
                 <StatBox label={t.rental.cancel || "Annulations"} value={stats?.cancelledRentals || 0} icon={<X className="text-red-500"/>} />

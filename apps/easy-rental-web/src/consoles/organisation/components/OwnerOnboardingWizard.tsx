@@ -423,6 +423,7 @@ const OrganizationStep = ({
   onPortalRequired: (portalUrl: string | null) => void;
 }) => {
   const [name, setName] = useState(defaultName);
+  const [city, setCity] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   // 428 : le backend doit entrer dans l'espace Yowyob, ce qui exige le mot de passe du compte.
@@ -437,12 +438,18 @@ const OrganizationStep = ({
       setError('Le nom de l’organisation est obligatoire.');
       return;
     }
+    const cityName = city.trim();
+    if (cityName.length < 2) {
+      setError('Indiquez la ville de votre siège : elle est affichée aux clients avec l’adresse.');
+      return;
+    }
     if (needPassword && !password) {
       setError('Saisissez votre mot de passe Yowyob pour continuer.');
       return;
     }
     setLoading(true);
-    const res = await ownerOnboardingService.createOrganization(trimmed, needPassword ? password : undefined);
+    const res = await ownerOnboardingService.createOrganization(
+      trimmed, needPassword ? password : undefined, cityName);
     if (!res.ok) {
       setLoading(false);
       if (res.status === 428) setNeedPassword(true);
@@ -467,7 +474,7 @@ const OrganizationStep = ({
       <StepHeading
         ref={headingRef}
         title={kind === 'FREELANCE' ? 'Votre espace freelance' : 'Votre organisation'}
-        intro="Nous créons votre organisation dans Yowyob, avec son siège et les services Rental. Ce nom sera visible par vos clients."
+        intro="Nous créons votre organisation dans Yowyob, avec son siège et les services Rental. Le nom et la ville seront visibles par vos clients ; le NIU, le RCCM et l’adresse de votre profil sont repris automatiquement."
       />
       <form className="space-y-4" noValidate onSubmit={handleSubmit}>
         <AuthInput
@@ -478,6 +485,16 @@ const OrganizationStep = ({
           required
           value={name}
           onChange={setName}
+        />
+        <AuthInput
+          label="Ville du siège"
+          icon={<MapPin />}
+          placeholder="Ex. Douala"
+          autoComplete="address-level2"
+          required
+          maxLength={100}
+          value={city}
+          onChange={setCity}
         />
         {needPassword && (
           <AuthInput
@@ -493,7 +510,7 @@ const OrganizationStep = ({
         )}
         <ErrorBox message={error} />
         <div className="flex justify-end pt-2">
-          <button type="submit" className={primaryBtn} disabled={loading || !name.trim()}>
+          <button type="submit" className={primaryBtn} disabled={loading || !name.trim() || !city.trim()}>
             {loading ? (
               <>
                 <Loader2 className="animate-spin" size={18} aria-hidden="true" />

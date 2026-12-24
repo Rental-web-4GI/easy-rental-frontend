@@ -89,7 +89,7 @@ export const BookingCard = ({
                     <span className={`text-xl font-black ${isPaidTotal ? 'text-green-500' : 'text-[#0528d6]'}`}>
                         {Number(rental.amountPaid ?? 0).toLocaleString()}
                     </span>
-                    <span className="text-[10px] font-bold text-slate-400 italic">/ {Number(rental.totalAmount ?? 0).toLocaleString()} XAF</span>
+                    <span className="text-[10px] font-bold text-slate-400 italic">/ {Number(rental.totalAmount ?? 0).toLocaleString()} FCFA</span>
                 </div>
                 <p className="text-[8px] font-bold text-slate-400 italic mt-1">
                   {t.booking?.totalIncludesFees ?? 'Total dossier (véhicule + chauffeur + frais)'}

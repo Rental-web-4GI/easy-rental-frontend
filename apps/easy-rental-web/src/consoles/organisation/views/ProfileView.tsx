@@ -18,6 +18,20 @@ interface ProfileViewProps {
   t: any;
 }
 
+
+/** Rôle affiché : « Propriétaire » plutôt que le code interne « ORGANIZATION ». */
+const roleLabel = (role?: string, accountType?: string, lang?: 'FR' | 'EN'): string => {
+  const en = lang === 'EN';
+  const key = String(role ?? '').toUpperCase();
+  if (key === 'ORGANIZATION') {
+    if (String(accountType ?? '').toUpperCase() === 'FREELANCE') return en ? 'Freelance owner' : 'Propriétaire freelance';
+    return en ? 'Owner' : 'Propriétaire';
+  }
+  if (key === 'AGENCY' || key === 'AGENCY_MANAGER') return en ? 'Agency manager' : "Gérant d'agence";
+  if (key === 'ADMIN') return en ? 'Administrator' : 'Administrateur';
+  return role ?? '';
+};
+
 export const ProfileView = ({ userData, orgData, onUpdate, onOpenSettings, t }: ProfileViewProps) => {
   const [editProfileMode, setEditProfileMode] = useState(false);
   const [editPasswordMode, setEditPasswordMode] = useState(false);
@@ -99,11 +113,11 @@ export const ProfileView = ({ userData, orgData, onUpdate, onOpenSettings, t }: 
             {orgData.isVerified && <ShieldCheck className="text-blue-500" size={24} />}
           </div>
           <p className="text-slate-500 dark:text-slate-400 font-medium  text-xs tracking-widest mb-4">
-            {userData.role} — <span className="font-black">{orgData.name}</span>
+            {roleLabel(userData.role, userData.accountType ?? userData.account_type, t?.lang)} — <span className="font-black">{orgData.name}</span>
           </p>
           <div className="flex flex-wrap justify-center md:justify-start gap-6 text-sm font-bold text-slate-400">
              <span className="flex items-center gap-2 italic"><Mail size={16} className="text-[#0528d6]"/> {userData.email}</span>
-             <span className="flex items-center gap-2 italic"><Clock size={16} className="text-[#0528d6]"/> {t.profile.hiredAt} {(() => { const d = userData.hiredAt ? new Date(userData.hiredAt) : null; return d && !isNaN(d.getTime()) ? d.toLocaleDateString() : '—'; })()}</span>
+             <span className="flex items-center gap-2 italic"><Clock size={16} className="text-[#0528d6]"/> {t.profile.hiredAt} {(() => { const raw = userData.hiredAt ?? userData.hired_at; const d = raw ? new Date(raw) : null; return d && !isNaN(d.getTime()) ? d.toLocaleDateString() : '—'; })()}</span>
           </div>
         </div>
       </div>
@@ -252,8 +266,8 @@ export const ProfileView = ({ userData, orgData, onUpdate, onOpenSettings, t }: 
             <SectionTitle icon={<BarChart3 />} title={t.profile.performance} />
             <div className="space-y-6 mt-6">
               <StatItem label={t.profile.statTotalRentals} value={orgData.totalRentals} icon={<Zap />} />
-              <StatItem label={t.profile.statMonthlyRevenue} value={`${orgData.monthlyRevenue?.toLocaleString()} XAF`} icon={<BarChart3 />} />
-              <StatItem label={t.profile.statYearlyRevenue} value={`${orgData.yearlyRevenue?.toLocaleString()} XAF`} icon={<BarChart3 />} />
+              <StatItem label={t.profile.statMonthlyRevenue} value={`${orgData.monthlyRevenue?.toLocaleString()} FCFA`} icon={<BarChart3 />} />
+              <StatItem label={t.profile.statYearlyRevenue} value={`${orgData.yearlyRevenue?.toLocaleString()} FCFA`} icon={<BarChart3 />} />
             </div>
           </section>
 

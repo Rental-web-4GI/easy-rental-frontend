@@ -220,15 +220,15 @@ export const ResourceDetailsModal = ({ resourceId, type, onClose, t }: ResourceD
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="p-4 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border text-center">
                       <p className="text-[9px] font-black text-slate-400 uppercase mb-1 italic">{t.driverStatus.pricePerHour}</p>
-                      <p className="text-lg font-black text-[#0528d6] italic">{formatPrice(driverPricing?.pricePerHour)} XAF</p>
+                      <p className="text-lg font-black text-[#0528d6] italic">{formatPrice(driverPricing?.pricePerHour)} FCFA</p>
                     </div>
                     <div className="p-4 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border text-center">
                       <p className="text-[9px] font-black text-slate-400 uppercase mb-1 italic">{t.driverStatus.pricePerDay}</p>
-                      <p className="text-lg font-black text-[#0528d6] italic">{formatPrice(driverPricing?.pricePerDay)} XAF</p>
+                      <p className="text-lg font-black text-[#0528d6] italic">{formatPrice(driverPricing?.pricePerDay)} FCFA</p>
                     </div>
                     <div className="p-4 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border text-center">
                       <p className="text-[9px] font-black text-slate-400 uppercase mb-1 italic">{t.driverStatus.pricePerMonth}</p>
-                      <p className="text-lg font-black text-[#0528d6] italic">{formatPrice(driverPricing?.pricePerMonth)} XAF</p>
+                      <p className="text-lg font-black text-[#0528d6] italic">{formatPrice(driverPricing?.pricePerMonth)} FCFA</p>
                     </div>
                   </div>
                 </section>
