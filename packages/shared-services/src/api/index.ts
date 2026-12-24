@@ -80,6 +80,12 @@ export type {
   OwnerOrganizationResponse,
   OwnerOrganizationResultKind,
 } from './owner-onboarding.service';
+export { rentalAuthorizationService, RENTAL_AUTHORIZATION_PERMISSIONS } from './rental-authorization.service';
+export type {
+  RentalAuthorization,
+  RentalAuthorizationResult,
+  RentalAuthorizationStatus,
+} from './rental-authorization.service';
 export { transactionService } from './transaction.service';
 export { reviewService } from './review.service';
 export type { ReviewItem, ReviewModerationStats, PlatformFeedbackPayload } from './review.service';
