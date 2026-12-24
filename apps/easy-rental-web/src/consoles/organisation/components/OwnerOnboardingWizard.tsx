@@ -303,17 +303,33 @@ const BusinessProfileStep = ({
     e.preventDefault();
     setError('');
     const tradeName = form.trade_name.trim();
-    if (!tradeName) {
-      setError('Le nom commercial est obligatoire.');
+    const niu = form.niu.trim();
+    const rccm = form.rccm.trim();
+    const address = form.business_address.trim();
+    // Mêmes règles que le serveur (OwnerOnboardingUseCaseImpl.businessProfileError) : Yowyob bloque
+    // les comptes professionnels dont le NIU, le RCCM ou l'adresse manquent.
+    if (!tradeName || !niu || !rccm || !address) {
+      setError('Tous les champs sont obligatoires : Yowyob bloque les comptes professionnels dont le profil est incomplet.');
+      return;
+    }
+    if (!/^[A-Za-z0-9]{8,20}$/.test(niu)) {
+      setError('NIU invalide : 8 à 20 lettres et chiffres, sans espace (ex. M000123456789A).');
+      return;
+    }
+    if (!/^[A-Za-z0-9/ .\-]{5,50}$/.test(rccm)) {
+      setError('RCCM invalide : lettres, chiffres, « / », « - » ou « . » (ex. RC/DLA/2020/B/1234).');
+      return;
+    }
+    if (address.length < 5) {
+      setError('Adresse professionnelle trop courte : indiquez la rue, le quartier et la ville.');
       return;
     }
     setLoading(true);
-    const optional = (value: string) => (value.trim() ? value.trim() : undefined);
     const res = await ownerOnboardingService.saveBusinessProfile({
       trade_name: tradeName,
-      niu: optional(form.niu),
-      rccm: optional(form.rccm),
-      business_address: optional(form.business_address),
+      niu,
+      rccm,
+      business_address: address,
     });
     setLoading(false);
     if (res.ok) {
@@ -331,8 +347,9 @@ const BusinessProfileStep = ({
         title="Votre profil professionnel"
         intro={
           <>
-            Seul le nom commercial est obligatoire maintenant. Le NIU, le RCCM et l’adresse peuvent être complétés
-            plus tard{deadlineLabel ? <>, au plus tard le <strong>{deadlineLabel}</strong></> : ''}.
+            Yowyob exige ces informations pour tout compte professionnel : sans elles, le compte est bloqué
+            {deadlineLabel ? <> le <strong>{deadlineLabel}</strong></> : ' après quelques semaines'}. Vous les trouverez
+            sur votre attestation d’immatriculation (NIU) et votre extrait du registre du commerce (RCCM).
           </>
         }
       />
@@ -349,7 +366,8 @@ const BusinessProfileStep = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1">
             <AuthInput
-              label="NIU (facultatif)"
+              label="NIU *"
+              required
               icon={<ShieldCheck />}
               placeholder="M000123456789A"
               maxLength={20}
@@ -361,7 +379,9 @@ const BusinessProfileStep = ({
           </div>
           <div className="space-y-1">
             <AuthInput
-              label="RCCM (facultatif)"
+              label="RCCM ou n° de déclaration *"
+              required
+              maxLength={50}
               icon={<Hash />}
               placeholder="RC/DLA/2020/B/1234"
               describedBy={rccmHelpId}
@@ -372,7 +392,9 @@ const BusinessProfileStep = ({
           </div>
         </div>
         <AuthInput
-          label="Adresse professionnelle (facultatif)"
+          label="Adresse professionnelle *"
+          required
+          maxLength={255}
           icon={<MapPin />}
           placeholder="Rue, quartier, ville"
           autoComplete="street-address"
@@ -381,7 +403,7 @@ const BusinessProfileStep = ({
         />
         <ErrorBox message={error} />
         <div className="flex justify-end pt-2">
-          <button type="submit" className={primaryBtn} disabled={loading || !form.trade_name.trim()}>
+          <button type="submit" className={primaryBtn} disabled={loading}>
             {loading ? <Loader2 className="animate-spin" size={18} aria-label="Enregistrement en cours" /> : <>Enregistrer <ArrowRight size={18} aria-hidden="true" /></>}
           </button>
         </div>
@@ -711,7 +733,7 @@ export const OwnerOnboardingWizard = ({ initialStatus, onDone, onLogout }: Owner
   const isDone = (i: number) => allStepsDone || i < currentIndex;
   const deadlineLabel = formatDate(status.profile_deadline);
   const showProfileReminder =
-    status.profile_missing.length > 0 && (allStepsDone || currentIndex > steps.indexOf('BUSINESS_PROFILE'));
+    status.profile_missing.length > 0 && (allStepsDone || currentIndex >= steps.indexOf('BUSINESS_PROFILE'));
 
   return (
     <div className="max-w-5xl w-full flex flex-col items-center animate-in fade-in duration-700 px-2">
