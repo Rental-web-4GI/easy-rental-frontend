@@ -599,7 +599,10 @@ export const fr = {
     revokeSuccess: "L'accès de Rental à votre entreprise a été retiré.",
     notLinked: "Votre organisation n'est pas encore reliée à une entreprise Yowyob : il n'y a rien à autoriser pour l'instant.",
     loadError: "Impossible de charger l'état de l'accès de Rental.",
-    retry: "Réessayer"
+    retry: "Réessayer",
+    bannerNever: "Rental n'est pas encore autorisé à gérer vos véhicules, agences et clients sur Yowyob. Donnez votre accord pour commencer.",
+    bannerRevoked: "Vous avez retiré l'accès de Rental à votre entreprise Yowyob : vos véhicules, agences et clients ne peuvent plus être gérés. Autorisez-le à nouveau.",
+    viewDetails: "Voir les détails"
   },
   common: {
     save: "Enregistrer",

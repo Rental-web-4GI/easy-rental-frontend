@@ -22,6 +22,7 @@ import { NotificationsView } from '../views/NotificationsView';
 import { OnboardingStepper } from '../components/OnboardingStepper';
 import { OwnerOnboardingWizard } from '../components/OwnerOnboardingWizard';
 import { GovernanceBanner } from '../components/GovernanceBanner';
+import { RentalAuthorizationBanner } from '../components/RentalAuthorizationBanner';
 import { ReservationsView } from '../views/ReservationsView';
 import { RentalsView } from '../views/RentalsView';
 import { TransactionsView } from '../views/TransactionsView';
@@ -331,6 +332,13 @@ export default function OrganisationDashboard() {
         <div className="flex-1 overflow-y-auto p-4 md:p-10 bg-[#f4f7fe] dark:bg-[#0f1323] custom-scrollbar text-left">
           <div className="max-w-[1600px] mx-auto">
             <GovernanceBanner orgData={orgData} />
+            {currentView === 'DASHBOARD' && (
+              <RentalAuthorizationBanner
+                organizationId={orgData?.id}
+                onOpenSettings={() => setCurrentView('SETTINGS')}
+                texts={t.rentalAuthorization}
+              />
+            )}
             {currentView === 'DASHBOARD' && <DashboardView orgData={orgData} t={t} />}
 
             {currentView === 'RESERVATIONS' && (
