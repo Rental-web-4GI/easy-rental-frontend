@@ -31,7 +31,7 @@ import { Portal } from '../../components/Portal';
 import { ResourceDetailsModal } from '../vehicles/ResourceDetailsModal';
 
 const VEHICLE_FALLBACK =
-  'https://images.unsplash.com/photo-1503376780353-7e6692767b70?q=80&w=800&auto=format&fit=crop';
+  '/client/vehicle-placeholder.svg'; // Image neutre « Photo indisponible », jamais la photo d'un autre véhicule.
 
 interface BookingFormModalProps {
   mode: 'RESERVATION' | 'RENTAL';

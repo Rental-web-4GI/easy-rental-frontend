@@ -142,6 +142,17 @@ const hasAdvancedValues = (data: any) =>
       data?.insuranceDetails?.expiry
   );
 
+/**
+ * Les champs « number » des navigateurs acceptent « e », « + », « - » (notation scientifique) :
+ * « 1500e » y est tapable mais donne une valeur vide. On bloque ces touches à la frappe.
+ */
+const blockNonIntegerKeys = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  if (['e', 'E', '+', '-', '.', ','].includes(e.key)) e.preventDefault();
+};
+const blockNonDecimalKeys = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault();
+};
+
 export const VehicleFormModal = ({
   editingVehicle,
   agencies,
@@ -308,13 +319,13 @@ export const VehicleFormModal = ({
               {creating ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <Field id={id('priceDay')} label={L.pricePerDay} required hint={L.pricePerDayHint}>
-                    <input id={id('priceDay')} type="number" inputMode="numeric" min={1} step={1} required
+                    <input id={id('priceDay')} type="number" onKeyDown={blockNonIntegerKeys} inputMode="numeric" min={1} step={1} required
                            aria-required="true" aria-describedby={`${id('priceDay')}-hint`} className={fieldClass}
                            value={formData.pricePerDay ?? ''} placeholder="ex : 35000"
                            onChange={(e) => set({ pricePerDay: e.target.value })} />
                   </Field>
                   <Field id={id('priceHour')} label={L.pricePerHour} optional={L.optional} hint={L.pricePerHourHint}>
-                    <input id={id('priceHour')} type="number" inputMode="numeric" min={1} step={1}
+                    <input id={id('priceHour')} type="number" onKeyDown={blockNonIntegerKeys} inputMode="numeric" min={1} step={1}
                            aria-describedby={`${id('priceHour')}-hint`} className={fieldClass}
                            value={formData.pricePerHour ?? ''} placeholder="ex : 5000"
                            onChange={(e) => set({ pricePerHour: e.target.value })} />
@@ -339,11 +350,11 @@ export const VehicleFormModal = ({
                   </select>
                 </Field>
                 <Field id={id('seats')} label={L.seats}>
-                  <input id={id('seats')} type="number" inputMode="numeric" min={1} max={99} className={fieldClass}
+                  <input id={id('seats')} type="number" onKeyDown={blockNonIntegerKeys} inputMode="numeric" min={1} max={99} className={fieldClass}
                          value={formData.places ?? ''} onChange={(e) => set({ places: e.target.value })} />
                 </Field>
                 <Field id={id('mileage')} label={L.mileage} optional={L.optional}>
-                  <input id={id('mileage')} type="number" inputMode="numeric" min={0} className={fieldClass}
+                  <input id={id('mileage')} type="number" onKeyDown={blockNonIntegerKeys} inputMode="numeric" min={0} className={fieldClass}
                          value={formData.kilometrage ?? ''} placeholder="ex : 45000"
                          onChange={(e) => set({ kilometrage: e.target.value })} />
                 </Field>
@@ -448,12 +459,12 @@ export const VehicleFormModal = ({
                          placeholder="ex : Essence 4 cylindres" onChange={(e) => setNested('engineDetails', { type: e.target.value })} />
                 </Field>
                 <Field id={id('hp')} label={L.horsepower} optional={L.optional}>
-                  <input id={id('hp')} type="number" inputMode="numeric" min={0} className={fieldClass}
+                  <input id={id('hp')} type="number" onKeyDown={blockNonIntegerKeys} inputMode="numeric" min={0} className={fieldClass}
                          value={formData.engineDetails?.horsepower ?? ''}
                          onChange={(e) => setNested('engineDetails', { horsepower: e.target.value })} />
                 </Field>
                 <Field id={id('cc')} label={L.capacity} optional={L.optional}>
-                  <input id={id('cc')} type="number" inputMode="decimal" min={0} step="0.1" className={fieldClass}
+                  <input id={id('cc')} type="number" onKeyDown={blockNonDecimalKeys} inputMode="decimal" min={0} step="0.1" className={fieldClass}
                          value={formData.engineDetails?.capacity ?? ''}
                          onChange={(e) => setNested('engineDetails', { capacity: e.target.value })} />
                 </Field>

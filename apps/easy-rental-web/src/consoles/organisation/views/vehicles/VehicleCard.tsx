@@ -6,7 +6,7 @@ import { resolveMediaDisplayUrl } from '@pwa-easy-rental/shared-services';
 import { InsuranceAlertBadge } from '@pwa-easy-rental/shared-ui';
 
 const FALLBACK_IMAGE =
-  'https://images.unsplash.com/photo-1503376780353-7e6692767b70?q=80&w=800&auto=format&fit=crop';
+  '/client/vehicle-placeholder.svg'; // Image neutre « Photo indisponible », jamais la photo d'un autre véhicule.
 
 export const VehicleCard = ({ vehicle, agencyName, categoryName, onEdit, onDelete, onViewDetails, onQuickStatus }: any) => {
   const getStatusColor = (status: string) => {
