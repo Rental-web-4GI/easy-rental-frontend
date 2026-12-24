@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 import React, { useState, useRef, useEffect, useId } from 'react';
-import { X, Loader2, Hash, Wind, Image as ImageIcon, Trash2, UploadCloud, Banknote, ChevronDown, Info } from 'lucide-react';
+import { X, Loader2, Hash, Wind, Image as ImageIcon, Trash2, UploadCloud, Banknote, ChevronDown, Info, Star } from 'lucide-react';
 import { Portal } from '../../components/Portal';
 import {
   extraService,
@@ -20,6 +20,9 @@ import {
  * Le statut n'est plus ici : il se gère dans « Tarifs & statut ».
  * `agencies` absent (console agence) : l'agence est imposée par la vue.
  */
+
+/** Photos par véhicule : même limite que le backend (VehicleRequestValidator.MAX_IMAGES). */
+const MAX_VEHICLE_PHOTOS = 8;
 
 const LABELS = {
   fr: {
@@ -52,10 +55,16 @@ const LABELS = {
     mileage: 'Kilométrage (km)',
     equipment: 'Équipements montrés au client',
     photos: 'Photos',
-    addPhoto: 'Ajouter une photo',
+    addPhoto: 'Ajouter des photos',
     noPhotos: 'Aucune photo. Un véhicule avec photo est plus souvent réservé.',
     removePhoto: 'Retirer la photo',
     uploadError: 'Envoi de la photo impossible.',
+    photosHint: `Jusqu'à ${MAX_VEHICLE_PHOTOS} photos, plusieurs à la fois. Conseil : avant, côté, arrière, intérieur, coffre. La photo principale est celle affichée au catalogue.`,
+    mainPhoto: 'Principale',
+    makeMain: 'Choisir comme photo principale',
+    photosFull: `Maximum ${MAX_VEHICLE_PHOTOS} photos atteint : retirez-en une pour en ajouter une autre.`,
+    photosTruncated: (added: number) => `${added} photo(s) ajoutée(s) : maximum ${MAX_VEHICLE_PHOTOS} photos par véhicule.`,
+    someUploadsFailed: (failed: number) => `${failed} photo(s) n'ont pas pu être envoyées.`,
     details: 'Détails',
     detailsHint: 'VIN, moteur, consommation et assurance. Utiles en interne, rien n\'est obligatoire.',
     vin: 'VIN (numéro de châssis)',
@@ -103,10 +112,16 @@ const LABELS = {
     mileage: 'Mileage (km)',
     equipment: 'Equipment shown to customers',
     photos: 'Photos',
-    addPhoto: 'Add a photo',
+    addPhoto: 'Add photos',
     noPhotos: 'No photo yet. Vehicles with photos get booked more often.',
     removePhoto: 'Remove photo',
     uploadError: 'Photo upload failed.',
+    photosHint: `Up to ${MAX_VEHICLE_PHOTOS} photos, several at once. Tip: front, side, back, interior, trunk. The main photo is the one shown in the catalogue.`,
+    mainPhoto: 'Main',
+    makeMain: 'Set as main photo',
+    photosFull: `Maximum of ${MAX_VEHICLE_PHOTOS} photos reached: remove one to add another.`,
+    photosTruncated: (added: number) => `${added} photo(s) added: ${MAX_VEHICLE_PHOTOS} photos maximum per vehicle.`,
+    someUploadsFailed: (failed: number) => `${failed} photo(s) could not be uploaded.`,
     details: 'Details',
     detailsHint: 'VIN, engine, fuel consumption and insurance. Internal use, nothing is required.',
     vin: 'VIN (chassis number)',
@@ -141,17 +156,6 @@ const hasAdvancedValues = (data: any) =>
       data?.insuranceDetails?.policy_number ||
       data?.insuranceDetails?.expiry
   );
-
-/**
- * Les champs « number » des navigateurs acceptent « e », « + », « - » (notation scientifique) :
- * « 1500e » y est tapable mais donne une valeur vide. On bloque ces touches à la frappe.
- */
-const blockNonIntegerKeys = (e: React.KeyboardEvent<HTMLInputElement>) => {
-  if (['e', 'E', '+', '-', '.', ','].includes(e.key)) e.preventDefault();
-};
-const blockNonDecimalKeys = (e: React.KeyboardEvent<HTMLInputElement>) => {
-  if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault();
-};
 
 export const VehicleFormModal = ({
   editingVehicle,
@@ -190,33 +194,69 @@ export const VehicleFormModal = ({
   const setNested = (group: string, patch: Record<string, unknown>) =>
     setFormData((prev: any) => ({ ...prev, [group]: { ...(prev[group] ?? {}), ...patch } }));
 
+  const photos: string[] = formData.images ?? [];
+  const photosFull = photos.length >= MAX_VEHICLE_PHOTOS;
+
+  /** Envoie les fichiers choisis (plusieurs à la fois), dans la limite des places restantes. */
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const selected = Array.from(e.target.files ?? []);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    if (selected.length === 0) return;
+
+    const remaining = MAX_VEHICLE_PHOTOS - photos.length;
+    if (remaining <= 0) {
+      setUploadError(L.photosFull);
+      return;
+    }
+    const files = selected.slice(0, remaining);
 
     setUploading(true);
     setUploadError('');
-    const body = new FormData();
-    body.append('file', file);
-
-    try {
-      const res = await extraService.uploadMedia(body);
-      const url = res.data?.url as string | undefined;
-      if (res.ok && url) {
-        setFormData((prev: any) => ({ ...prev, images: [...(prev.images || []), url] }));
-      } else {
-        setUploadError((res.data as { message?: string })?.message || L.uploadError);
+    const uploaded: string[] = [];
+    let failed = 0;
+    let lastMessage = '';
+    for (const file of files) {
+      const body = new FormData();
+      body.append('file', file);
+      try {
+        const res = await extraService.uploadMedia(body);
+        const url = res.data?.url as string | undefined;
+        if (res.ok && url) {
+          uploaded.push(url);
+        } else {
+          failed += 1;
+          lastMessage = (res.data as { message?: string })?.message || L.uploadError;
+        }
+      } catch {
+        failed += 1;
+        lastMessage = L.uploadError;
       }
-    } catch {
-      setUploadError(L.uploadError);
-    } finally {
-      setUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
     }
+    if (uploaded.length > 0) {
+      setFormData((prev: any) => ({
+        ...prev,
+        images: [...(prev.images || []), ...uploaded].slice(0, MAX_VEHICLE_PHOTOS),
+      }));
+    }
+    const notes: string[] = [];
+    if (failed > 0) notes.push(files.length === 1 ? lastMessage : L.someUploadsFailed(failed));
+    if (selected.length > files.length) notes.push(L.photosTruncated(uploaded.length));
+    setUploadError(notes.join(' '));
+    setUploading(false);
   };
 
   const removeImage = (index: number) => {
+    setUploadError('');
     setFormData((prev: any) => ({ ...prev, images: prev.images.filter((_: any, i: number) => i !== index) }));
+  };
+
+  /** La photo principale est la première de la liste (carte, catalogue) : on la remonte en tête. */
+  const makeMainImage = (index: number) => {
+    setFormData((prev: any) => {
+      const images = [...(prev.images || [])];
+      const [picked] = images.splice(index, 1);
+      return { ...prev, images: [picked, ...images] };
+    });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -319,13 +359,13 @@ export const VehicleFormModal = ({
               {creating ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <Field id={id('priceDay')} label={L.pricePerDay} required hint={L.pricePerDayHint}>
-                    <input id={id('priceDay')} type="number" onKeyDown={blockNonIntegerKeys} inputMode="numeric" min={1} step={1} required
+                    <input id={id('priceDay')} type="number" inputMode="numeric" min={1} step={1} required
                            aria-required="true" aria-describedby={`${id('priceDay')}-hint`} className={fieldClass}
                            value={formData.pricePerDay ?? ''} placeholder="ex : 35000"
                            onChange={(e) => set({ pricePerDay: e.target.value })} />
                   </Field>
                   <Field id={id('priceHour')} label={L.pricePerHour} optional={L.optional} hint={L.pricePerHourHint}>
-                    <input id={id('priceHour')} type="number" onKeyDown={blockNonIntegerKeys} inputMode="numeric" min={1} step={1}
+                    <input id={id('priceHour')} type="number" inputMode="numeric" min={1} step={1}
                            aria-describedby={`${id('priceHour')}-hint`} className={fieldClass}
                            value={formData.pricePerHour ?? ''} placeholder="ex : 5000"
                            onChange={(e) => set({ pricePerHour: e.target.value })} />
@@ -350,11 +390,11 @@ export const VehicleFormModal = ({
                   </select>
                 </Field>
                 <Field id={id('seats')} label={L.seats}>
-                  <input id={id('seats')} type="number" onKeyDown={blockNonIntegerKeys} inputMode="numeric" min={1} max={99} className={fieldClass}
+                  <input id={id('seats')} type="number" inputMode="numeric" min={1} max={99} className={fieldClass}
                          value={formData.places ?? ''} onChange={(e) => set({ places: e.target.value })} />
                 </Field>
                 <Field id={id('mileage')} label={L.mileage} optional={L.optional}>
-                  <input id={id('mileage')} type="number" onKeyDown={blockNonIntegerKeys} inputMode="numeric" min={0} className={fieldClass}
+                  <input id={id('mileage')} type="number" inputMode="numeric" min={0} className={fieldClass}
                          value={formData.kilometrage ?? ''} placeholder="ex : 45000"
                          onChange={(e) => set({ kilometrage: e.target.value })} />
                 </Field>
@@ -396,22 +436,44 @@ export const VehicleFormModal = ({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    disabled={uploading}
-                    className="px-4 py-2 bg-blue-50 dark:bg-blue-900/30 text-[#0528d6] rounded-xl text-xs font-bold border border-blue-100 dark:border-blue-800 hover:bg-[#0528d6] hover:text-white transition-all flex items-center gap-2"
+                    disabled={uploading || photosFull}
+                    title={photosFull ? L.photosFull : undefined}
+                    className="px-4 py-2 disabled:opacity-50 disabled:cursor-not-allowed bg-blue-50 dark:bg-blue-900/30 text-[#0528d6] rounded-xl text-xs font-bold border border-blue-100 dark:border-blue-800 hover:bg-[#0528d6] hover:text-white transition-all flex items-center gap-2"
                   >
-                    {uploading ? <Loader2 size={14} className="animate-spin" /> : <UploadCloud size={14} />} {L.addPhoto}
+                    {uploading ? <Loader2 size={14} className="animate-spin" /> : <UploadCloud size={14} />} {L.addPhoto} ({photos.length}/{MAX_VEHICLE_PHOTOS})
                   </button>
-                  <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept="image/*" />
+                  <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept="image/*" multiple />
                 </>
               }
             >
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">{L.photosHint}</p>
               {uploadError && (
                 <p role="alert" className="text-sm font-semibold text-red-600 mb-3">{uploadError}</p>
               )}
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                {(formData.images ?? []).map((url: string, idx: number) => (
-                  <div key={idx} className="relative aspect-video rounded-2xl overflow-hidden border-2 border-slate-100 dark:border-slate-800 group shadow-sm">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {photos.map((url: string, idx: number) => (
+                  <div
+                    key={`${url}-${idx}`}
+                    className={`relative aspect-video rounded-2xl overflow-hidden border-2 group shadow-sm ${
+                      idx === 0 ? 'border-[#0528d6]' : 'border-slate-100 dark:border-slate-800'
+                    }`}
+                  >
                     <img src={resolveMediaDisplayUrl(url)} className="w-full h-full object-cover" alt={`${formData.brand ?? ''} ${formData.model ?? ''} ${idx + 1}`.trim()} />
+                    {idx === 0 ? (
+                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#0528d6] text-white text-[10px] font-bold flex items-center gap-1 shadow">
+                        <Star size={10} fill="currentColor" aria-hidden="true" /> {L.mainPhoto}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => makeMainImage(idx)}
+                        aria-label={L.makeMain}
+                        title={L.makeMain}
+                        className="absolute top-2 left-2 p-1.5 bg-white/90 text-[#0528d6] rounded-lg opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity shadow-lg"
+                      >
+                        <Star size={12} />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => removeImage(idx)}
@@ -459,12 +521,12 @@ export const VehicleFormModal = ({
                          placeholder="ex : Essence 4 cylindres" onChange={(e) => setNested('engineDetails', { type: e.target.value })} />
                 </Field>
                 <Field id={id('hp')} label={L.horsepower} optional={L.optional}>
-                  <input id={id('hp')} type="number" onKeyDown={blockNonIntegerKeys} inputMode="numeric" min={0} className={fieldClass}
+                  <input id={id('hp')} type="number" inputMode="numeric" min={0} className={fieldClass}
                          value={formData.engineDetails?.horsepower ?? ''}
                          onChange={(e) => setNested('engineDetails', { horsepower: e.target.value })} />
                 </Field>
                 <Field id={id('cc')} label={L.capacity} optional={L.optional}>
-                  <input id={id('cc')} type="number" onKeyDown={blockNonDecimalKeys} inputMode="decimal" min={0} step="0.1" className={fieldClass}
+                  <input id={id('cc')} type="number" inputMode="decimal" min={0} step="0.1" className={fieldClass}
                          value={formData.engineDetails?.capacity ?? ''}
                          onChange={(e) => setNested('engineDetails', { capacity: e.target.value })} />
                 </Field>
