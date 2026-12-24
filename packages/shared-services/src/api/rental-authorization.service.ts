@@ -81,14 +81,34 @@ const toResult = (res: ApiResponse<unknown>): RentalAuthorizationResult => {
 const path = (organizationId: string) =>
   `/api/organizations/${encodeURIComponent(organizationId)}/rental-authorization`;
 
+/**
+ * Réseau lent : le proxy peut couper la requête (pas de réponse, 5xx) alors que le backend a
+ * terminé l'opération auprès du Kernel. On relit alors l'état : s'il est celui attendu, c'est
+ * une réussite.
+ */
+const reconcile = async (
+  organizationId: string,
+  result: RentalAuthorizationResult,
+  expected: 'GRANTED' | 'REVOKED',
+): Promise<RentalAuthorizationResult> => {
+  if (result.ok || (result.status !== 0 && result.status < 500)) return result;
+  const current = toResult(await client.get<unknown>(path(organizationId)));
+  return current.ok && current.data.status === expected ? current : result;
+};
+
 export const rentalAuthorizationService = {
   /** État de l'accord (vérifié auprès du Kernel par le backend quand c'est possible). */
   get: async (organizationId: string) => toResult(await client.get<unknown>(path(organizationId))),
 
   /** Autorise Rental ; sans `permissions`, le backend demande les droits par défaut. */
   grant: async (organizationId: string, permissions?: string[]) =>
-    toResult(await client.put<unknown>(path(organizationId), permissions ? { permissions } : {})),
+    reconcile(
+      organizationId,
+      toResult(await client.put<unknown>(path(organizationId), permissions ? { permissions } : {})),
+      'GRANTED',
+    ),
 
   /** Retire l'accès de Rental (statut REVOKED). */
-  revoke: async (organizationId: string) => toResult(await client.delete<unknown>(path(organizationId))),
+  revoke: async (organizationId: string) =>
+    reconcile(organizationId, toResult(await client.delete<unknown>(path(organizationId))), 'REVOKED'),
 };
