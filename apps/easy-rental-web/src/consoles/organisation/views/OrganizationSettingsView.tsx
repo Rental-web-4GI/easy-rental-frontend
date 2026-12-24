@@ -5,7 +5,7 @@ import {
   Building2, Mail, Phone, MapPin, ShieldCheck, Hash, Globe, Loader2, Save, Lock, UserCheck, AlignLeft, Trash2,
 } from 'lucide-react';
 import {
-  orgService, PHONE_HINTS, PHONE_PLACEHOLDER, cleanPhoneInput, formatPhone, validatePhone,
+  orgService, PHONE_HINTS, PHONE_PLACEHOLDER, cleanPhoneInput, formatPhone, phoneTypingError, validatePhone,
 } from '@pwa-easy-rental/shared-services';
 import { LogoUpload } from '../components/LogoUpload';
 
@@ -203,7 +203,12 @@ export const OrganizationSettingsView = ({ orgData, onSaved, t }: Props) => {
             label="Téléphone"
             type="tel"
             value={form.phone}
-            onChange={(v) => set('phone', cleanPhoneInput(v))}
+            onChange={(v) => {
+              const phone = cleanPhoneInput(v);
+              set('phone', phone);
+              const typingError = phoneTypingError(phone, 'CM');
+              if (typingError) setErrors((prev) => ({ ...prev, phone: typingError }));
+            }}
             error={errors.phone}
             required
             icon={<Phone size={14} />}

@@ -139,9 +139,47 @@ export function phoneHref(value: string | null | undefined): string {
   return `tel:${normalizePhone(raw, 'ANY') ?? raw.replace(/\s/g, '')}`;
 }
 
-/** Filtre de frappe : retire les caractères qui ne peuvent pas faire partie d'un numéro (sans tronquer). */
+/** Nombre maximal de chiffres d'un numéro (norme E.164), indicatif compris. */
+export const PHONE_MAX_DIGITS = 15;
+
+/**
+ * Filtre de frappe : retire les caractères qui ne peuvent pas faire partie d'un numéro et ignore
+ * les chiffres au-delà de 15 (maximum E.164, « 00 » initial non compté). Un numéro trop long pour
+ * le champ reste signalé par `phoneTypingError` / `validatePhone`.
+ */
 export function cleanPhoneInput(raw: string): string {
-  return String(raw ?? '').replace(/[^\d+\s.\-()]/g, '');
+  const cleaned = String(raw ?? '').replace(/[^\d+\s.\-()]/g, '');
+  const limit = PHONE_MAX_DIGITS + (cleaned.trimStart().startsWith('00') ? 2 : 0);
+  let digits = 0;
+  let out = '';
+  for (const ch of cleaned) {
+    if (/\d/.test(ch)) {
+      if (digits >= limit) continue;
+      digits += 1;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+/**
+ * Erreur à afficher pendant la frappe : seulement quand le numéro a déjà trop de chiffres
+ * (un numéro incomplet n'est pas une erreur tant que l'utilisateur tape). `null` sinon.
+ */
+export function phoneTypingError(raw: string | null | undefined, kind: PhoneKind = 'ANY'): string | null {
+  const error = validatePhone(raw, kind);
+  if (!error) return null;
+  const compact = String(raw ?? '').replace(SEPARATORS, '');
+  let digits: string;
+  let max: number;
+  if (compact.startsWith('+') || compact.startsWith('00')) {
+    digits = compact.slice(compact.startsWith('+') ? 1 : 2).replace(/\D/g, '');
+    max = digits.startsWith(CM_COUNTRY_CODE) ? 12 : PHONE_MAX_DIGITS;
+  } else {
+    digits = compact.replace(/\D/g, '');
+    max = digits.startsWith(CM_COUNTRY_CODE) ? 12 : 9;
+  }
+  return digits.length > max ? error : null;
 }
 
 /* ------------------------------------------------------------------ */

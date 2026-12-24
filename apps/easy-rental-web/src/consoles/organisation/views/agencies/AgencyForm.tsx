@@ -6,7 +6,7 @@ import { X, Loader2, Clock, Globe, MapPin, Phone, Mail, Percent, Crosshair, Loca
 import { Portal } from '@/consoles/organisation/components/Portal';
 import { LogoUpload } from '@/consoles/organisation/components/LogoUpload';
 import {
-  PHONE_HINTS, PHONE_PLACEHOLDER, cleanPhoneInput, formatPhone, normalizePhone, validatePhone,
+  PHONE_HINTS, PHONE_PLACEHOLDER, cleanPhoneInput, formatPhone, normalizePhone, phoneTypingError, validatePhone,
 } from '@pwa-easy-rental/shared-services';
 import type { GeoPoint } from '@pwa-easy-rental/shared-maps';
 import { cityCenter, geolocationErrorMessage, toGeoPoint } from './agencyLocation';
@@ -180,8 +180,9 @@ export const AgencyForm = ({ editingAgency, initialData, orgData, onSubmit, onCl
                       label={t.agencies.modal.phone}
                       value={formData.phone}
                       onChange={(v: string) => {
-                        setPhoneError(null);
-                        setFormData({ ...formData, phone: cleanPhoneInput(v) });
+                        const phone = cleanPhoneInput(v);
+                        setPhoneError(phoneTypingError(phone, 'CM'));
+                        setFormData({ ...formData, phone });
                       }}
                       required
                       type="tel"
