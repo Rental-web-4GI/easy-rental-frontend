@@ -277,6 +277,7 @@ export default function OrganisationDashboard() {
           fetchProfile();
         }}
         onLogout={() => { clearAuthSession(); window.location.reload(); }}
+        t={t}
       />
     </div>
   );
