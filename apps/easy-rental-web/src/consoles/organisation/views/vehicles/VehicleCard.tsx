@@ -2,13 +2,13 @@
 'use client';
 import React from 'react';
 import { MapPin, Gauge, Users, Trash2, Edit3, Info, CalendarClock } from 'lucide-react';
-import { resolveMediaDisplayUrl } from '@pwa-easy-rental/shared-services';
+import { resolveMediaDisplayUrl, vehicleStatusLabel } from '@pwa-easy-rental/shared-services';
 import { InsuranceAlertBadge } from '@pwa-easy-rental/shared-ui';
 
 const FALLBACK_IMAGE =
   '/client/vehicle-placeholder.svg'; // Image neutre « Photo indisponible », jamais la photo d'un autre véhicule.
 
-export const VehicleCard = ({ vehicle, agencyName, categoryName, onEdit, onDelete, onViewDetails, onQuickStatus }: any) => {
+export const VehicleCard = ({ vehicle, agencyName, categoryName, onEdit, onDelete, onViewDetails, onQuickStatus, t }: any) => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'AVAILABLE': return 'bg-green-100 text-green-700';
@@ -29,7 +29,7 @@ export const VehicleCard = ({ vehicle, agencyName, categoryName, onEdit, onDelet
           alt={`${vehicle.brand ?? ''} ${vehicle.model ?? ''}`.trim()}
         />
         <div className={`absolute top-4 left-4 px-3 py-1 rounded-full text-xs font-black  tracking-widest backdrop-blur-md border border-white/20 ${getStatusColor(vehicle.statut)}`}>
-          {vehicle.statut}
+          {vehicleStatusLabel(vehicle.statut, t?.lang)}
         </div>
         <div className="absolute top-4 right-4 flex gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
           <button type="button" onClick={() => onQuickStatus(vehicle)} title="Tarifs & statut" aria-label="Tarifs & statut" className="p-2 bg-white/90 rounded-xl text-orange-600 hover:bg-orange-600 hover:text-white transition-all shadow-lg"><CalendarClock size={16}/></button>

@@ -2,7 +2,7 @@
 'use client';
 import React from 'react';
 import { MapPin, Gauge, Users, Trash2, Edit3, Info, CheckCircle2, Clock, CalendarClock } from 'lucide-react';
-import { resolveMediaDisplayUrl } from '@pwa-easy-rental/shared-services';
+import { resolveMediaDisplayUrl, vehicleStatusLabel } from '@pwa-easy-rental/shared-services';
 import { InsuranceAlertBadge } from '@pwa-easy-rental/shared-ui';
 import { hasPermission } from '../../utils/permissions';
 
@@ -47,7 +47,7 @@ export const VehicleCard = ({
         <div
           className={`absolute top-4 left-4 px-3 py-1 rounded-full text-xs font-black tracking-widest backdrop-blur-md border border-white/20 ${getStatusColor(vehicle.statut)}`}
         >
-          {vehicle.statut}
+          {vehicleStatusLabel(vehicle.statut, t?.lang)}
         </div>
         <div className="absolute top-4 right-4 flex gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
           <button

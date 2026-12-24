@@ -1,4 +1,6 @@
 export const en = {
+  /** Language of this file: used by shared labels (vehicleStatusLabel). */
+  lang: 'EN' as const,
   nav: { 
     install: "Install App", 
     backHome: "Global Home", 
@@ -121,12 +123,21 @@ export const en = {
     marketShare: "Market share"
   },
   views: {
+    PROFILE: "Profile",
     DASHBOARD: "Dashboard",
     AGENCIES: "Network Agencies",
     ROLES: "Positions & Permissions",
     STAFF: "Staff Management",
     SUBSCRIPTION: "Subscription & Billing",
-    SETTINGS: "Organization settings"
+    SETTINGS: "Organization settings",
+    VEHICLES: "Vehicles",
+    CATEGORIES: "Categories",
+    DRIVERS: "Drivers",
+    RENTALS: "Rentals",
+    RESERVATIONS: "Reservations",
+    TRANSACTIONS: "Transactions",
+    NOTIFICATIONS: "Notifications",
+    UPGRADE: "Change plan"
   },
   subscription: {
     licenceStatus: "License Status",

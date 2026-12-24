@@ -1,4 +1,6 @@
 export const en = {
+  /** Language of this file: used by shared labels (vehicleStatusLabel). */
+  lang: 'EN' as const,
   common: {
     search: "Search...",
     filter: "Filter",
@@ -48,6 +50,7 @@ export const en = {
     status: "Synced",
     vehicles: "My Fleet",
     profile: "My Profile",
+    notifications: "Notifications"
   },
   header: {
     greet: "Operational Console",

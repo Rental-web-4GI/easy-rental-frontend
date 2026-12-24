@@ -1,4 +1,6 @@
 export const fr = {
+  /** Langue de ce fichier : utilisée par les libellés partagés (vehicleStatusLabel). */
+  lang: 'FR' as const,
   nav: { 
     install: "Installer l'app", 
     backHome: "Accueil Global", 
@@ -130,7 +132,15 @@ export const fr = {
     ROLES: "Postes & Permissions",
     STAFF: "Gestion du Personnel",
     SUBSCRIPTION: "Abonnement & Billing",
-    SETTINGS: "Paramètres de l'organisation"
+    SETTINGS: "Paramètres de l'organisation",
+    VEHICLES: "Véhicules",
+    CATEGORIES: "Catégories",
+    DRIVERS: "Chauffeurs",
+    RENTALS: "Locations",
+    RESERVATIONS: "Réservations",
+    TRANSACTIONS: "Transactions",
+    NOTIFICATIONS: "Notifications",
+    UPGRADE: "Changer d'offre"
   },
   subscription: {
     licenceStatus: "État de la licence",

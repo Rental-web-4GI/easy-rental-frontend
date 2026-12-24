@@ -1,4 +1,6 @@
 export const fr = {
+  /** Langue de ce fichier : utilisée par les libellés partagés (vehicleStatusLabel). */
+  lang: 'FR' as const,
   common: {
     search: "Rechercher...",
     filter: "Filtrer",
@@ -48,6 +50,7 @@ export const fr = {
     status: "Synchronisé",
     vehicles: "Ma Flotte",
     profile: "Mon Profil",
+    notifications: "Notifications"
   },
   header: {
     greet: "Console Opérationnelle",
