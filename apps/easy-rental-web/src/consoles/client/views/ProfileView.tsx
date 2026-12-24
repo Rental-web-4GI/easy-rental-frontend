@@ -368,7 +368,7 @@ export const ProfileView = ({
                   <p className="text-[10px] font-bold text-blue-100 mb-1">{p.totalSpent}</p>
                   <p className="text-2xl font-black italic">
                     {totals.spent.toLocaleString(lang === 'EN' ? 'en-US' : 'fr-FR')}{' '}
-                    <span className="text-sm not-italic">XAF</span>
+                    <span className="text-sm not-italic">FCFA</span>
                   </p>
                 </div>
                 <div className="bg-white/10 rounded-2xl p-4 border border-white/10">

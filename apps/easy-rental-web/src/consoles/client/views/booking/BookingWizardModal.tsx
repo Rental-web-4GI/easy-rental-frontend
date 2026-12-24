@@ -326,7 +326,7 @@ export const BookingWizardModal = ({
                       <div className="min-w-0">
                         <p className="font-bold truncate">{vehicle.brand} {vehicle.model}</p>
                         <p className="text-xs font-mono text-slate-500">{vehicle.licencePlate}</p>
-                        <p className="text-sm font-bold text-[#0528d6] mt-1">{priceForVehicle()} XAF</p>
+                        <p className="text-sm font-bold text-[#0528d6] mt-1">{priceForVehicle()} FCFA</p>
                       </div>
                     </div>
 
@@ -481,12 +481,12 @@ export const BookingWizardModal = ({
                           </div>
 
                           <div className="text-xs space-y-1.5 border-b border-slate-200 pb-3">
-                            <div className="flex justify-between"><span>Tarif véhicule</span><span>{Math.round(quote.vehicleBaseAmount).toLocaleString('fr-FR')} XAF</span></div>
+                            <div className="flex justify-between"><span>Tarif véhicule</span><span>{Math.round(quote.vehicleBaseAmount).toLocaleString('fr-FR')} FCFA</span></div>
                             {quote.driverBaseAmount > 0 && (
-                              <div className="flex justify-between"><span>Tarif chauffeur</span><span>{Math.round(quote.driverBaseAmount).toLocaleString('fr-FR')} XAF</span></div>
+                              <div className="flex justify-between"><span>Tarif chauffeur</span><span>{Math.round(quote.driverBaseAmount).toLocaleString('fr-FR')} FCFA</span></div>
                             )}
-                            <div className="flex justify-between text-slate-400"><span>Caution (restituée au retour)</span><span>{Math.round(quote.caution).toLocaleString('fr-FR')} XAF</span></div>
-                            <div className="flex justify-between font-bold"><span>Total dossier</span><span>{Math.round(quote.total).toLocaleString('fr-FR')} XAF</span></div>
+                            <div className="flex justify-between text-slate-400"><span>Caution (restituée au retour)</span><span>{Math.round(quote.caution).toLocaleString('fr-FR')} FCFA</span></div>
+                            <div className="flex justify-between font-bold"><span>Total dossier</span><span>{Math.round(quote.total).toLocaleString('fr-FR')} FCFA</span></div>
                           </div>
 
                           {pointsBalance > 0 && (
@@ -528,7 +528,7 @@ export const BookingWizardModal = ({
                                       className="w-20 p-1.5 text-center bg-white dark:bg-slate-900 border border-amber-200 rounded-lg text-xs font-bold outline-none"
                                     />
                                     <span className="font-bold text-amber-700">
-                                      Remise: {(redeemPoints * 10).toLocaleString('fr-FR')} XAF
+                                      Remise: {(redeemPoints * 10).toLocaleString('fr-FR')} FCFA
                                     </span>
                                   </div>
                                 </div>
@@ -539,7 +539,7 @@ export const BookingWizardModal = ({
                           {outstandingDebt > 0 && (
                             <div className="flex justify-between items-center p-3 rounded-2xl bg-red-50 dark:bg-red-900/20 border border-red-100 text-red-600">
                               <span className="text-xs font-black uppercase italic tracking-widest">Dette antérieure à régler</span>
-                              <span className="text-sm font-black italic">+ {Math.round(outstandingDebt).toLocaleString('fr-FR')} XAF</span>
+                              <span className="text-sm font-black italic">+ {Math.round(outstandingDebt).toLocaleString('fr-FR')} FCFA</span>
                             </div>
                           )}
 
@@ -548,7 +548,7 @@ export const BookingWizardModal = ({
                               <p className="text-xs font-bold uppercase opacity-80">
                                 {outstandingDebt > 0 ? 'À régler en agence (acompte 60 % + dette)' : 'Acompte estimé (60 %) — à régler en agence'}
                               </p>
-                              <p className="text-2xl font-bold mt-1">{Math.round(estimatedDeposit + outstandingDebt).toLocaleString('fr-FR')} XAF</p>
+                              <p className="text-2xl font-bold mt-1">{Math.round(estimatedDeposit + outstandingDebt).toLocaleString('fr-FR')} FCFA</p>
                             </div>
                             <Calculator size={28} className="opacity-30" />
                           </div>
@@ -574,11 +574,11 @@ export const BookingWizardModal = ({
                   <p className="text-sm text-slate-500">
                     Votre réservation est en attente de confirmation. Contactez l&apos;agence pour valider le créneau
                     et régler l&apos;acompte de{' '}
-                    <strong>{estimatedDeposit.toLocaleString('fr-FR')} XAF</strong>.
+                    <strong>{estimatedDeposit.toLocaleString('fr-FR')} FCFA</strong>.
                   </p>
                   {Number(initRes?.loyaltyDiscount) > 0 && (
                     <p className="text-xs font-black text-amber-700 bg-amber-50 border border-amber-100 rounded-xl px-4 py-2.5 inline-flex items-center gap-2">
-                      <Gift size={14} /> Remise fidélité: −{Number(initRes.loyaltyDiscount).toLocaleString('fr-FR')} XAF
+                      <Gift size={14} /> Remise fidélité: −{Number(initRes.loyaltyDiscount).toLocaleString('fr-FR')} FCFA
                     </p>
                   )}
                 </div>

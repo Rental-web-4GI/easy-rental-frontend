@@ -43,7 +43,7 @@ export const fr = {
     accent: "Premium",
     subtitle: "Découvrez nos véhicules les plus prisés",
     viewAll: "Voir tout le catalogue",
-    perDay: "XAF / jour",
+    perDay: "FCFA / jour",
   },
   about: {
     title: "À propos de Easy-Rent",

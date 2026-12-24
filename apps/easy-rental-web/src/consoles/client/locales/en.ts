@@ -43,7 +43,7 @@ export const en = {
     accent: "Selection",
     subtitle: "Discover our most popular vehicles",
     viewAll: "Browse full catalog",
-    perDay: "XAF / day",
+    perDay: "FCFA / day",
   },
   about: {
     title: "About Easy-Rent",

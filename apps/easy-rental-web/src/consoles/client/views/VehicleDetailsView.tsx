@@ -110,11 +110,16 @@ export const VehicleDetailsView = ({ vehicleId, onBack, userData, lang = 'FR' }:
             <span className="absolute top-4 left-4 px-3 py-1 bg-white/95 dark:bg-slate-900/95 rounded-lg text-xs font-bold text-[#0528d6]">
               {vehicleStatusLabel(vehicle.statut, lang)}
             </span>
-            {rating != null && (
+            {/* Sans avis, « 0.0 » laisserait croire à une mauvaise note : on affiche « Nouveau ». */}
+            {rating != null && (reviews?.length ?? 0) > 0 ? (
               <span className="absolute top-4 right-4 px-3 py-1.5 bg-white/95 dark:bg-slate-900/95 rounded-lg flex items-center gap-1.5 text-sm font-bold">
                 <Star size={14} className="text-orange-500 fill-orange-500" />
                 {Number(rating).toFixed(1)}
                 <span className="text-xs font-medium text-slate-500">({reviews?.length ?? 0})</span>
+              </span>
+            ) : (
+              <span className="absolute top-4 right-4 px-3 py-1.5 bg-white/95 dark:bg-slate-900/95 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300">
+                {lang === 'EN' ? 'New' : 'Nouveau'}
               </span>
             )}
           </div>
@@ -226,7 +231,7 @@ export const VehicleDetailsView = ({ vehicleId, onBack, userData, lang = 'FR' }:
                 }`}
               >
                 <p className="text-[10px] text-slate-500 flex items-center gap-1 mb-1"><CalendarRange size={12} /> Par jour</p>
-                <p className="text-lg font-bold text-[#0528d6]">{formatXaf(pricing?.pricePerDay)} <span className="text-xs font-medium">XAF</span></p>
+                <p className="text-lg font-bold text-[#0528d6]">{formatXaf(pricing?.pricePerDay)} <span className="text-xs font-medium">FCFA</span></p>
               </button>
               <button
                 type="button"
@@ -236,7 +241,7 @@ export const VehicleDetailsView = ({ vehicleId, onBack, userData, lang = 'FR' }:
                 }`}
               >
                 <p className="text-[10px] text-slate-500 flex items-center gap-1 mb-1"><Clock size={12} /> Par heure</p>
-                <p className="text-lg font-bold text-[#0528d6]">{formatXaf(pricing?.pricePerHour)} <span className="text-xs font-medium">XAF</span></p>
+                <p className="text-lg font-bold text-[#0528d6]">{formatXaf(pricing?.pricePerHour)} <span className="text-xs font-medium">FCFA</span></p>
               </button>
             </div>
 
@@ -259,7 +264,6 @@ export const VehicleDetailsView = ({ vehicleId, onBack, userData, lang = 'FR' }:
           </div>
 
           <div className="bg-white dark:bg-[#1a1d2d] rounded-2xl p-5 border border-slate-200 dark:border-slate-800">
-            <p className="text-xs font-semibold text-slate-500 mb-3">Disponibilités</p>
             <MyCalendar schedules={schedule ?? []} selectedDates={selectedDates} onDatesChange={setSelectedDates} />
           </div>
 

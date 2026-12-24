@@ -72,7 +72,7 @@ export const TransactionCard = ({ tx }: { tx: any }) => {
         <div className="flex items-center gap-4">
           <div className="text-right">
             <p className={`text-base font-black italic ${isCredit ? 'text-emerald-600' : 'text-rose-600'}`}>
-              {isCredit ? '+' : '-'}{tx.amount.toLocaleString()} <span className="text-[10px] not-italic">XAF</span>
+              {isCredit ? '+' : '-'}{tx.amount.toLocaleString()} <span className="text-[10px] not-italic">FCFA</span>
             </p>
             <span className="text-[9px] font-bold text-slate-400 tracking-widest">{tx.status}</span>
           </div>

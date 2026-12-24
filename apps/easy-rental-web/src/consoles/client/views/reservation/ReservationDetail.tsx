@@ -172,7 +172,7 @@ const ReservationDetail = ({ data, onClose, onCancel, cancelling }: any) => {
               </p>
               <p className="text-3xl font-black italic">
                 {(hasPaidOnline ? remaining : estimatedDeposit).toLocaleString('fr-FR')}{' '}
-                <span className="text-xs italic opacity-50">XAF</span>
+                <span className="text-xs italic opacity-50">FCFA</span>
               </p>
               {!hasPaidOnline && (
                 <p className="text-[10px] text-white/50 mt-2">

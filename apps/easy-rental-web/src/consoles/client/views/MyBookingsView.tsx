@@ -161,12 +161,12 @@ export const MyBookingsView = ({ userData, onNavigateToCatalog, lang = 'FR' }: {
                       <div className="min-w-0">
                         <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{t.trips.payment}</p>
                         <p className="text-xs font-black text-slate-800 dark:text-slate-100 truncate">
-                          {Number(rental.totalAmount ?? 0).toLocaleString()} XAF
+                          {Number(rental.totalAmount ?? 0).toLocaleString()} FCFA
                         </p>
                         <p className={`text-[10px] font-bold ${isPaid ? 'text-green-500' : 'text-orange-500'}`}>
                           {isPaid
                             ? t.trips.paid
-                            : `${t.trips.remaining}: ${(Number(rental.totalAmount ?? 0) - Number(rental.amountPaid ?? 0)).toLocaleString()} XAF`}
+                            : `${t.trips.remaining}: ${(Number(rental.totalAmount ?? 0) - Number(rental.amountPaid ?? 0)).toLocaleString()} FCFA`}
                         </p>
                       </div>
                     </div>
@@ -388,7 +388,7 @@ const TripDetailPanel = ({ data, onClose, t, dateLocale }: { data: any; onClose:
               </span>
             </div>
             <p className="text-3xl font-black italic">
-              {remaining.toLocaleString()} <span className="text-xs italic opacity-50">XAF</span>
+              {remaining.toLocaleString()} <span className="text-xs italic opacity-50">FCFA</span>
             </p>
             <div className="mt-3 pt-3 border-t border-white/10 flex justify-between text-[10px] font-bold opacity-60">
               <span>{t.trips.total.toUpperCase()}: {Number(rental?.totalAmount ?? 0).toLocaleString()}</span>
