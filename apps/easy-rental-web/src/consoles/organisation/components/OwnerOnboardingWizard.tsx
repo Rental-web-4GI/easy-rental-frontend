@@ -3,11 +3,14 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   Phone, Briefcase, Building2, ShieldCheck, CheckCircle2, Loader2, ArrowRight, LogOut,
   Sparkles, Hash, MapPin, Clock, ExternalLink, RefreshCw, KeyRound, AlertTriangle,
-  Lock,
+  Lock, Handshake,
 } from 'lucide-react';
 import {
+  authService,
   ownerOnboardingService,
+  rentalAuthorizationService,
   OWNER_ONBOARDING_STEPS,
+  RENTAL_AUTHORIZATION_PERMISSIONS,
   resolveYowyobPortalUrl,
   PHONE_ERRORS,
   PHONE_HINTS,
@@ -17,8 +20,9 @@ import {
   normalizePhone,
   validatePhone,
 } from '@pwa-easy-rental/shared-services';
-import type { OwnerOnboardingStatus, OwnerOnboardingStep } from '@pwa-easy-rental/shared-services';
+import type { OwnerOnboardingStatus } from '@pwa-easy-rental/shared-services';
 import { AuthInput } from './AuthInput';
+import { fr } from '../locales/fr';
 
 /* ------------------------------------------------------------------ */
 /* Constantes et utilitaires                                           */
@@ -32,6 +36,12 @@ const STEP_META: Record<string, { title: string; subtitle: string; icon: React.R
   ORGANIZATION: { title: 'Organisation', subtitle: 'Votre espace Yowyob', icon: <Building2 size={20} aria-hidden="true" /> },
   MFA: { title: 'Double authentification', subtitle: 'Code par email', icon: <ShieldCheck size={20} aria-hidden="true" /> },
 };
+
+/** Étape purement frontend, après DONE : accord donné à Rental sur l'entreprise Yowyob. */
+const AUTHORIZE_STEP = 'AUTHORIZE';
+const WIZARD_STEPS: readonly string[] = [...OWNER_ONBOARDING_STEPS, AUTHORIZE_STEP];
+
+type RentalAuthTexts = typeof fr.rentalAuthorization;
 
 const PROFILE_FIELD_LABELS: Record<string, string> = {
   NIU: 'NIU (numéro d’identifiant unique)',
@@ -599,6 +609,159 @@ const MfaStep = ({ headingRef, onStatus, codePending }: StepProps) => {
   );
 };
 
+/**
+ * Dernière étape : l'entreprise autorise Rental sur son compte Yowyob (droits cochés par défaut).
+ * « Plus tard » mène au tableau de bord comme avant ; l'accord reste possible dans Paramètres.
+ * Rien à autoriser (organisation non reliée, déjà autorisée, route absente) : on passe directement.
+ */
+const AuthorizeRentalStep = ({
+  headingRef, fallbackOrganizationId, texts, onFinish,
+}: {
+  headingRef: React.Ref<HTMLHeadingElement>;
+  /** Id renvoyé par /status, utilisé seulement si /api/org/auth/me ne donne pas l'id local. */
+  fallbackOrganizationId: string | null;
+  texts: RentalAuthTexts;
+  onFinish: () => void;
+}) => {
+  const [organizationId, setOrganizationId] = useState<string | null>(null);
+  const [checking, setChecking] = useState(true);
+  const [permissions, setPermissions] = useState<string[]>([...RENTAL_AUTHORIZATION_PERMISSIONS]);
+  const [selected, setSelected] = useState<string[]>([...RENTAL_AUTHORIZATION_PERMISSIONS]);
+  const [granting, setGranting] = useState(false);
+  const [error, setError] = useState('');
+  const legendId = useId();
+
+  // Le titre n'existe qu'après la vérification : on y place le focus à ce moment-là.
+  useEffect(() => {
+    if (!checking && headingRef && typeof headingRef === 'object') headingRef.current?.focus();
+  }, [checking, headingRef]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      // L'id local Rental (celui des Paramètres) vient de /api/org/auth/me ; /status peut encore
+      // renvoyer l'id Kernel tant que l'organisation n'est pas synchronisée.
+      let id = fallbackOrganizationId;
+      try {
+        const me = await authService.getOrgUserMe();
+        const localId = me.ok ? (me.data as { organization?: { id?: unknown } | null })?.organization?.id : null;
+        if (localId) id = String(localId);
+      } catch {
+        // id de /status
+      }
+      if (cancelled) return;
+      if (!id) {
+        onFinish();
+        return;
+      }
+      const res = await rentalAuthorizationService.get(id);
+      if (cancelled) return;
+      if (res.ok) {
+        if (!res.data.kernel_linked || res.data.status === 'GRANTED') {
+          onFinish();
+          return;
+        }
+        setPermissions(res.data.required_permissions);
+        setSelected(res.data.required_permissions);
+      } else if (res.status === 404 || res.status === 409) {
+        // Route pas encore déployée ou organisation non reliée au Kernel : rien à proposer ici.
+        onFinish();
+        return;
+      }
+      setOrganizationId(id);
+      setChecking(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Une seule vérification à l'arrivée sur l'étape.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const toggle = (permission: string, checked: boolean) => {
+    setError('');
+    setSelected((prev) =>
+      checked ? permissions.filter((p) => p === permission || prev.includes(p)) : prev.filter((p) => p !== permission),
+    );
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!organizationId) return;
+    if (selected.length === 0) {
+      setError(texts.noneSelected);
+      return;
+    }
+    setError('');
+    setGranting(true);
+    const res = await rentalAuthorizationService.grant(organizationId, selected);
+    setGranting(false);
+    if (res.ok) {
+      onFinish();
+      return;
+    }
+    setError(res.error);
+  };
+
+  if (checking) {
+    return (
+      <div className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300" role="status">
+        <Loader2 className="animate-spin text-[#0528d6]" size={18} aria-hidden="true" />
+        {texts.checking}
+      </div>
+    );
+  }
+
+  const labels = texts.permissions as Record<string, string>;
+  const partial = selected.length < permissions.length;
+
+  return (
+    <div className="space-y-5 animate-in slide-in-from-right-4">
+      <StepHeading ref={headingRef} title={texts.wizardTitle} intro={texts.intro} />
+      <form className="space-y-4" noValidate onSubmit={handleSubmit}>
+        <fieldset className="space-y-3" aria-describedby={partial ? legendId : undefined}>
+          <legend className="text-xs font-black uppercase text-slate-500 tracking-widest italic mb-3">
+            {texts.permissionsLegend}
+          </legend>
+          {permissions.map((permission) => (
+            <label
+              key={permission}
+              className="flex items-center gap-4 cursor-pointer p-4 rounded-2xl border-2 border-slate-100 dark:border-slate-800 hover:border-[#0528d6] transition-colors"
+            >
+              <input
+                type="checkbox"
+                checked={selected.includes(permission)}
+                onChange={(e) => toggle(permission, e.target.checked)}
+                className="size-5 rounded border-slate-300 text-[#0528d6] focus:ring-[#0528d6]"
+              />
+              <span className="text-sm font-bold text-slate-900 dark:text-white">{labels[permission] ?? permission}</span>
+            </label>
+          ))}
+        </fieldset>
+        {partial && (
+          <p id={legendId} className="text-xs text-amber-700 dark:text-amber-300 ml-1">{texts.partialWarning}</p>
+        )}
+        <ErrorBox message={error} />
+        <div className="flex flex-wrap items-center justify-end gap-4 pt-2">
+          <button type="button" className={linkBtn} onClick={onFinish} disabled={granting}>
+            {texts.later}
+          </button>
+          <button type="submit" className={primaryBtn} disabled={granting || selected.length === 0}>
+            {granting ? (
+              <>
+                <Loader2 className="animate-spin" size={18} aria-hidden="true" />
+                <span>{texts.granting}</span>
+              </>
+            ) : (
+              <>{texts.grant} <ArrowRight size={18} aria-hidden="true" /></>
+            )}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+};
+
 /* ------------------------------------------------------------------ */
 /* Écrans de fin                                                       */
 /* ------------------------------------------------------------------ */
@@ -695,32 +858,30 @@ const PortalRequiredScreen = ({
 
 interface OwnerOnboardingWizardProps {
   initialStatus: OwnerOnboardingStatus;
-  /** Appelé quand next_step == DONE : la console normale prend le relais. */
+  /** Appelé après l'étape « Autoriser Rental » (ou « Plus tard ») : la console normale prend le relais. */
   onDone: () => void;
   onLogout: () => void;
+  /** Traductions de la console (fr par défaut) ; seule l'étape « Autoriser Rental » les utilise. */
+  t?: { rentalAuthorization?: RentalAuthTexts };
 }
 
 /**
  * Assistant d'inscription du propriétaire : Téléphone → Profil professionnel → Organisation →
- * Double authentification, repris à `next_step` renvoyé par GET /api/owner-onboarding/status.
+ * Double authentification, repris à `next_step` renvoyé par GET /api/owner-onboarding/status,
+ * puis « Autoriser Rental » (étape purement frontend, montrée quand next_step passe à DONE).
  */
-export const OwnerOnboardingWizard = ({ initialStatus, onDone, onLogout }: OwnerOnboardingWizardProps) => {
+export const OwnerOnboardingWizard = ({ initialStatus, onDone, onLogout, t }: OwnerOnboardingWizardProps) => {
+  const authTexts = t?.rentalAuthorization ?? fr.rentalAuthorization;
   const [status, setStatus] = useState<OwnerOnboardingStatus>(initialStatus);
   const [portalUrl, setPortalUrl] = useState<string | null>(null);
   const [tradeName, setTradeName] = useState('');
   const headingRef = useRef<HTMLHeadingElement>(null);
   const isFirstRender = useRef(true);
 
-  const applyStatus = useCallback(
-    (next: OwnerOnboardingStatus) => {
-      if (next.next_step === 'DONE') {
-        onDone();
-        return;
-      }
-      setStatus(next);
-    },
-    [onDone],
-  );
+  // DONE : l'organisation existe, on montre l'étape « Autoriser Rental » avant la console.
+  const applyStatus = useCallback((next: OwnerOnboardingStatus) => {
+    setStatus(next);
+  }, []);
 
   /** Recharge /status ; renvoie un message d'erreur, ou null si tout va bien. */
   const refreshStatus = useCallback(async (): Promise<string | null> => {
@@ -743,11 +904,13 @@ export const OwnerOnboardingWizard = ({ initialStatus, onDone, onLogout }: Owner
     headingRef.current?.focus();
   }, [screen]);
 
-  const steps = OWNER_ONBOARDING_STEPS;
-  const currentIndex = steps.indexOf(status.next_step);
-  const allStepsDone = currentIndex === -1; // PENDING_APPROVAL (ou portail)
+  const steps = WIZARD_STEPS;
+  const currentIndex = steps.indexOf(status.next_step === 'DONE' ? AUTHORIZE_STEP : status.next_step);
+  // PENDING_APPROVAL (ou portail) : étapes Yowyob terminées, autorisation pas encore possible.
+  const allStepsDone = currentIndex === -1;
+  const doneCount = allStepsDone ? steps.length - 1 : currentIndex;
   const stepNumber = allStepsDone ? steps.length : currentIndex + 1;
-  const isDone = (i: number) => allStepsDone || i < currentIndex;
+  const isDone = (i: number) => i < doneCount;
   const deadlineLabel = formatDate(status.profile_deadline);
   const showProfileReminder =
     status.profile_missing.length > 0 && (allStepsDone || currentIndex >= steps.indexOf('BUSINESS_PROFILE'));
@@ -773,16 +936,18 @@ export const OwnerOnboardingWizard = ({ initialStatus, onDone, onLogout }: Owner
             aria-label="Avancement"
             aria-valuemin={0}
             aria-valuemax={steps.length}
-            aria-valuenow={allStepsDone ? steps.length : currentIndex}
+            aria-valuenow={doneCount}
           >
             <div
               className="h-full bg-[#0528d6] transition-all duration-500"
-              style={{ width: `${((allStepsDone ? steps.length : currentIndex) / steps.length) * 100}%` }}
+              style={{ width: `${(doneCount / steps.length) * 100}%` }}
             />
           </div>
           <ol className="flex flex-col gap-6">
-            {steps.map((step: OwnerOnboardingStep, i: number) => {
-              const meta = STEP_META[step];
+            {steps.map((step: string, i: number) => {
+              const meta = step === AUTHORIZE_STEP
+                ? { title: authTexts.stepTitle, subtitle: authTexts.stepSubtitle, icon: <Handshake size={20} aria-hidden="true" /> }
+                : STEP_META[step];
               const current = i === currentIndex && portalUrl === null;
               const done = isDone(i);
               return (
@@ -859,6 +1024,14 @@ export const OwnerOnboardingWizard = ({ initialStatus, onDone, onLogout }: Owner
           )}
           {screen === 'MFA' && (
             <MfaStep headingRef={headingRef} onStatus={applyStatus} codePending={status.mfa_code_pending} />
+          )}
+          {screen === 'DONE' && (
+            <AuthorizeRentalStep
+              headingRef={headingRef}
+              fallbackOrganizationId={status.organization?.id || null}
+              texts={authTexts}
+              onFinish={onDone}
+            />
           )}
           {screen === 'PENDING_APPROVAL' && (
             <PendingApprovalScreen headingRef={headingRef} status={status} onRefresh={refreshStatus} onLogout={onLogout} />

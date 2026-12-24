@@ -1,10 +1,24 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Mail, Lock, ShieldCheck, ArrowRight, Loader2, Languages, Sun, Moon } from 'lucide-react';
 import { AuthInput } from '../components/AuthInput';
 import { OwnerSignupForm } from '../components/OwnerSignupForm';
 import { HeaderIconButton } from '../components/HeaderIconButton';
+
+const RESEND_DELAY_SECONDS = 30;
+
+/** Erreurs Kernel du code de vérification → message compréhensible. */
+const mfaErrorMessage = (raw: string): string => {
+  const text = (raw || '').toLowerCase();
+  if (text.includes('mfa challenge') || text.includes('expired') || text.includes('expir')) {
+    return 'Ce code a expiré ou a déjà été utilisé. Cliquez sur « Renvoyer le code ».';
+  }
+  if (text.includes('content type') || text.includes('text/plain') || text.includes('unavailable')) {
+    return 'Le serveur Yowyob ne répond pas correctement. Vérifiez votre connexion puis renvoyez le code.';
+  }
+  return raw;
+};
 
 /**
  * Connexion manager + inscription propriétaire (agence ou freelance).
@@ -19,12 +33,15 @@ export const AuthView = ({
   const [error, setError] = useState('');
   const [mfaStep, setMfaStep] = useState<{ token: string; channel?: string } | null>(null);
   const [mfaCode, setMfaCode] = useState('');
+  const [info, setInfo] = useState('');
+  const [resendIn, setResendIn] = useState(0);
   const [form, setForm] = useState({ email: '', password: '' });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError('');
+    setInfo('');
 
     // L'inscription passe par OwnerSignupForm : ce formulaire ne sert plus qu'à la connexion.
     const result = mfaStep
@@ -33,12 +50,13 @@ export const AuthView = ({
 
     if (typeof result === 'object' && result && 'mfaRequired' in result && result.mfaRequired) {
       setMfaStep({ token: result.mfaToken, channel: result.mfaChannel });
+      setResendIn(RESEND_DELAY_SECONDS);
       setLoading(false);
       return;
     }
 
     if (typeof result === 'object' && result && 'error' in result) {
-      setError(result.error);
+      setError(mfaStep ? mfaErrorMessage(result.error) : result.error);
       setLoading(false);
       return;
     }
@@ -49,9 +67,38 @@ export const AuthView = ({
     }
 
     if (!result) {
-      setError(mfaStep ? 'Code MFA invalide' : t.auth.errorMsg);
+      setError(mfaStep ? 'Code invalide. Vérifiez-le ou demandez un nouveau code.' : t.auth.errorMsg);
       setLoading(false);
     }
+  };
+
+  // Renvoi du code : on relance la connexion avec les mêmes identifiants, le Kernel envoie alors
+  // un nouveau code (l'ancien défi expire ou n'accepte qu'une tentative).
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const timer = setTimeout(() => setResendIn(s => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendIn]);
+
+  const handleResend = async () => {
+    if (resendIn > 0 || loading) return;
+    setLoading(true);
+    setError('');
+    setInfo('');
+    const result = await onAuth(false, form);
+    setLoading(false);
+    if (typeof result === 'object' && result && 'mfaRequired' in result && result.mfaRequired) {
+      setMfaStep({ token: result.mfaToken, channel: result.mfaChannel });
+      setMfaCode('');
+      setResendIn(RESEND_DELAY_SECONDS);
+      setInfo('Un nouveau code vient d’être envoyé.');
+      return;
+    }
+    if (typeof result === 'object' && result && 'error' in result) {
+      setError(result.error);
+      return;
+    }
+    if (!result) setError('Impossible de renvoyer le code. Réessayez dans un instant.');
   };
 
   return (
@@ -118,13 +165,26 @@ export const AuthView = ({
                       value={mfaCode}
                       onChange={v => setMfaCode(v)}
                     />
-                    <button
-                      type="button"
-                      onClick={() => { setMfaStep(null); setMfaCode(''); }}
-                      className="text-xs font-bold text-slate-500 hover:text-[#0528d6] rounded outline-none focus-visible:ring-2 focus-visible:ring-[#0528d6]"
-                    >
-                      Retour à la connexion
-                    </button>
+                    {info && (
+                      <p className="text-xs font-semibold text-emerald-600" aria-live="polite">{info}</p>
+                    )}
+                    <div className="flex items-center justify-between gap-4">
+                      <button
+                        type="button"
+                        onClick={() => { setMfaStep(null); setMfaCode(''); setInfo(''); setResendIn(0); }}
+                        className="text-xs font-bold text-slate-500 hover:text-[#0528d6] rounded outline-none focus-visible:ring-2 focus-visible:ring-[#0528d6]"
+                      >
+                        Retour à la connexion
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleResend}
+                        disabled={resendIn > 0 || loading}
+                        className="text-xs font-bold text-[#0528d6] hover:underline disabled:text-slate-400 disabled:no-underline rounded outline-none focus-visible:ring-2 focus-visible:ring-[#0528d6]"
+                      >
+                        {resendIn > 0 ? `Renvoyer le code (${resendIn} s)` : 'Renvoyer le code'}
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <>
