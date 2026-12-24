@@ -1,4 +1,6 @@
 export const en = {
+  /** Language of this file: used by shared labels (vehicleStatusLabel). */
+  lang: 'EN' as const,
   nav: { 
     install: "Install App", 
     backHome: "Global Home", 
@@ -47,6 +49,7 @@ export const en = {
     step2Sub: "Location & HQ",
     step3Title: "Legal",
     step3Sub: "Compliance & Time",
+    localProfileNotice: "Your Yowyob organization \"{name}\" was created by the sign-up assistant. Complete its local profile here (logo, address, RCCM, NIU…): every field is optional and can be changed later.",
     form: {
       who: "Who are you?",
       whoSub: "Define your network's brand image",
@@ -96,7 +99,8 @@ export const en = {
     status: "Network Live",
     logout: "Logout",
     install: "Install App",
-    profile: "Profile"
+    profile: "Profile",
+    orgSettings: "Organization settings"
   },
   dashboard: {
     agencies: "Agencies",
@@ -119,11 +123,21 @@ export const en = {
     marketShare: "Market share"
   },
   views: {
+    PROFILE: "Profile",
     DASHBOARD: "Dashboard",
     AGENCIES: "Network Agencies",
     ROLES: "Positions & Permissions",
     STAFF: "Staff Management",
-    SUBSCRIPTION: "Subscription & Billing"
+    SUBSCRIPTION: "Subscription & Billing",
+    SETTINGS: "Organization settings",
+    VEHICLES: "Vehicles",
+    CATEGORIES: "Categories",
+    DRIVERS: "Drivers",
+    RENTALS: "Rentals",
+    RESERVATIONS: "Reservations",
+    TRANSACTIONS: "Transactions",
+    NOTIFICATIONS: "Notifications",
+    UPGRADE: "Change plan"
   },
   subscription: {
     licenceStatus: "License Status",
@@ -133,7 +147,7 @@ export const en = {
     availablePlans: "Available plans",
     plansSubtitle: "Optimize your network infrastructure",
     dangerZone: "Danger zone",
-    dangerDesc: "Switching to the FREE plan will disable premium features (Chat, Geofencing) and could block new agency creation.",
+    dangerDesc: "Switching to the FREE plan lowers your quotas (agencies, vehicles, drivers, users) and could block new agency creation.",
     confirmFree: "Do you really want to switch to the free plan? Some features will be limited.",
     alertFreeSuccess: "Return to FREE plan completed.",
     alertUpgradeSuccess: "Congratulations! You have upgraded to",
@@ -176,8 +190,7 @@ export const en = {
       agencies: "Agencies",
       vehicles: "Vehicles",
       drivers: "Drivers",
-      geofencing: "Geofencing",
-      chat: "Chat Support"
+      users: "Users"
     }
   },
   roles: {
@@ -322,8 +335,11 @@ export const en = {
       phonePlaceholder: "e.g., 699...",
       address: "Postal Address / Street",
       addressPlaceholder: "e.g., Street 1.254, opposite Bakery",
-      email: "Agency Email",
+      email: "Agency email (optional)",
       emailPlaceholder: "agency@easy-rental.com",
+      emailHint: "If left empty, the organization email is shown to customers.",
+      logoLabel: "Agency logo (optional)",
+      logoFallbackHint: "Without an agency logo, the organization logo is shown.",
       deposit: "Deposit (%)",
       hours24: "Open 24/7",
       cancel: "Cancel",
@@ -492,7 +508,7 @@ export const en = {
     brand: "Brand",
     model: "Model",
     licencePlate: "License Plate",
-    vin: "VIN (Chassis)",
+    vin: "VIN (Chassis, optional)",
     vinPlaceholder: "17 characters",
     color: "Color",
     year: "Production Year",
@@ -558,7 +574,7 @@ export const en = {
     error: "An error occurred",
     back: "Back",
     next: "Next",
-    currency: "XAF",
+    currency: "FCFA",
     finish: "Finish",
     status: "Status",
     search: "Search...",
